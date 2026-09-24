@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="color-scheme" content="light dark" />
+  <title>ShareSecure</title>
+  <link rel="icon" type="image/png" href="/app-icon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preload" href="/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/viewer.css" />
+</head>
+<body class="viewer">
+
+  <!-- terms modal -->
+  <div class="modal hidden" id="tc-modal" role="dialog" aria-modal="true" aria-labelledby="tc-title">
+    <div class="modal-content tc-modal-content">
+      <img class="tc-mark" src="/app-icon.png" alt="" width="40" height="40" />
+      <h2 id="tc-title">Before you open this file</h2>
+      <div class="tc-content">
+        <p>By selecting “I accept”, you agree to ShareSecure’s <a href="/terms" target="_blank">terms of use</a> and <a href="/privacy" target="_blank">privacy policy</a>. Don’t use anything here to train AI.</p>
+      </div>
+      <button id="accept-tc-btn" class="btn btn-primary btn-full">I accept</button>
+    </div>
+  </div>
+
+  <!-- top bar -->
+  <header class="v-bar" id="topbar">
+    <div class="v-bar-left">
+      <a class="v-home" href="/" aria-label="ShareSecure home"><img src="/app-icon.png" alt="" width="26" height="26" /></a>
+      <div class="v-doc">
+        <span class="v-title" id="doc-title">Loading…</span>
+        <span class="v-meta"><span id="doc-meta"></span><span class="countdown-wrap" id="countdown-wrap"><span id="countdown-text"></span></span></span>
+      </div>
+    </div>
+
+    <div class="v-bar-right">
+      <div class="v-group desktop-only hidden" id="page-nav">
+        <button class="btn-icon" id="prev-page" title="Previous page" aria-label="Previous page">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span class="v-pages"><input type="number" id="page-num" value="1" min="1" aria-label="Page number" /><span>/</span><span id="page-count">–</span></span>
+        <button class="btn-icon" id="next-page" title="Next page" aria-label="Next page">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+
+      <div class="v-group desktop-only" id="zoom-group">
+        <button class="btn-icon" id="zoom-out-btn" title="Zoom out (−)" aria-label="Zoom out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <span class="v-zoom" id="zoom-label">100%</span>
+        <button class="btn-icon" id="zoom-in-btn" title="Zoom in (+)" aria-label="Zoom in">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button class="btn-icon" id="fit-btn" title="Fit to width (F)" aria-label="Fit to width">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 9 4 4 9 4"/><polyline points="20 15 20 20 15 20"/><polyline points="15 4 20 4 20 9"/><polyline points="9 20 4 20 4 15"/></svg>
+        </button>
+      </div>
+
+      <div class="v-group v-actions">
+        <button class="btn-icon hidden" id="download-btn" title="Download" aria-label="Download">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><polyline points="7 11 12 16 17 11"/><path d="M4 20h16"/></svg>
+        </button>
+        <button class="btn-icon delete-file-btn hidden" id="delete-file-btn" title="Delete for everyone" aria-label="Delete for everyone">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+        <button class="btn btn-primary v-share" id="share-btn">Share</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- annotation toolbar (shown only when allow_annotations=1) -->
+  <div class="ann-toolbar hidden" id="ann-toolbar" role="toolbar" aria-label="Annotation tools">
+    <div class="v-group">
+      <button class="ann-btn active" id="ann-cursor" title="Select (C)" aria-label="Select">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/></svg>
+      </button>
+      <button class="ann-btn" id="ann-pen" title="Pen (P)" aria-label="Pen">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+      </button>
+      <button class="ann-btn" id="ann-highlight" title="Highlighter (H)" aria-label="Highlighter">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      </button>
+      <button class="ann-btn" id="ann-eraser" title="Eraser (E)" aria-label="Eraser">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16l10-10 7 7-3 3.5"/><path d="M6.5 17.5L3 14"/></svg>
+      </button>
+    </div>
+    <div class="v-group ann-colors">
+      <button class="ann-color active" data-color="#111111" style="--c:#111111" title="Black (1)" aria-label="Black"></button>
+      <button class="ann-color" data-color="#e5484d" style="--c:#e5484d" title="Red (2)" aria-label="Red"></button>
+      <button class="ann-color" data-color="#3e63dd" style="--c:#3e63dd" title="Blue (3)" aria-label="Blue"></button>
+      <button class="ann-color" data-color="#30a46c" style="--c:#30a46c" title="Green (4)" aria-label="Green"></button>
+      <button class="ann-color" data-color="#f5c400" style="--c:#f5c400" title="Yellow (5)" aria-label="Yellow"></button>
+    </div>
+    <div class="v-group">
+      <button class="ann-btn" id="ann-undo" title="Undo (Z)" aria-label="Undo">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+      </button>
+      <button class="ann-btn" id="ann-clear" title="Clear page (X)" aria-label="Clear page">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <span class="ann-status" id="ann-status" aria-live="polite"></span>
+  </div>
+
+  <!-- document -->
+  <main class="viewer-shell" id="viewer-shell">
+    <div class="loader" id="loader">
+      <div class="spinner"></div>
+      <span>Opening file…</span>
+    </div>
+
+    <div class="pdf-scroll-container hidden" id="pdf-container"></div>
+
+    <div class="img-container hidden" id="img-container">
+      <img id="img-viewer" alt="" draggable="false" />
+    </div>
+
+    <div class="docx-container hidden" id="docx-container">
+      <div class="docx-content" id="docx-content"></div>
+    </div>
+
+    <div class="unsupported hidden" id="unsupported">
+      <p class="unsupported-title" id="unsupported-title"></p>
+      <p class="unsupported-sub">This file couldn’t be displayed.</p>
+    </div>
+  </main>
+
+  <!-- share panel -->
+  <div class="share-overlay hidden" id="share-overlay"></div>
+  <aside class="share-panel hidden" id="share-panel" role="dialog" aria-modal="true" aria-labelledby="share-heading">
+    <div class="share-panel-header">
+      <h2 id="share-heading">Share</h2>
+      <button class="btn-icon" id="share-close" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="share-panel-body" id="share-panel-body">
+      <div id="share-generating" class="share-generating">
+        <div class="spinner"></div>
+        <span>Creating your link…</span>
+      </div>
+      <div id="share-ready" class="hidden">
+        <p class="share-note">This link is new and can’t be traced back to whoever sent you the file.</p>
+        <div class="share-link-box">
+          <span id="share-link-text"></span>
+          <button class="btn btn-primary share-copy-btn" id="share-copy-btn">Copy</button>
+        </div>
+        <div class="share-qr">
+          <div class="share-qr-wrap"><div id="share-qr-div"></div></div>
+          <button class="btn btn-ghost" id="share-save-qr">Save QR code</button>
+        </div>
+        <button class="btn btn-ghost btn-full hidden" id="send-to-user-btn">Send to a ShareSecure user</button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="screenshot-shield" class="hidden"></div>
+
+  <!-- mobile bottom toolbar (PDF only) -->
+  <nav class="mobile-toolbar hidden" id="mobile-toolbar" aria-label="Document controls">
+    <button class="btn-icon" id="m-prev-page" aria-label="Previous page">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <span class="m-page-indicator"><span id="m-current-page">1</span> / <span id="m-total-pages">–</span></span>
+    <button class="btn-icon" id="m-next-page" aria-label="Next page">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <span class="m-divider"></span>
+    <button class="btn-icon" id="m-zoom-out" aria-label="Zoom out">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <button class="btn-icon" id="m-zoom-in" aria-label="Zoom in">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+  </nav>
+
+  <script src="/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script type="module" src="/viewer.js"></script>
+</body>
+</html>

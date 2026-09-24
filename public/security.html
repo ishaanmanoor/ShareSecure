@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Security — ShareSecure</title>
+  <link rel="icon" type="image/png" href="/app-icon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preload" href="/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/docs.css" />
+</head>
+
+<body>
+
+  <header class="topbar">
+    <a class="topbar-brand" href="/">
+      <img src="/app-icon.png" alt="" width="26" height="26" />
+      ShareSecure
+    </a>
+    <a class="topbar-back" href="/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6" />
+      </svg>
+      Back to ShareSecure
+    </a>
+  </header>
+
+  <main class="wrapper legal">
+
+    <header>
+      <h1 class="page-title">Security</h1>
+      <div class="page-meta">
+        <span>Last updated September 23, 2026</span>
+      </div>
+    </header>
+
+    <section id="report">
+      <h2>Reporting a problem</h2>
+      <p>If you find a security issue, email <a href="mailto:ishaanmanoor1@gmail.com">ishaanmanoor1@gmail.com</a> instead of opening a public GitHub issue. Say what's affected, how to reproduce it, and what someone could do with it. We'll reply as soon as we can and let you know when it's fixed.</p>
+    </section>
+
+    <section id="how">
+      <h2>How files are protected</h2>
+      <ul>
+        <li><strong>Encrypted storage.</strong> Files, their names and notes are encrypted with AES-256-GCM, each with its own key derived from a server master key.</li>
+        <li><strong>Links that expire.</strong> You pick 1 hour to 10 days. After that the link stops working and the file is erased.</li>
+        <li><strong>Unlinked uploads.</strong> Uploads from the browser you signed up in are stored with no link to your account. The server still sees which account is uploading while it checks the upload; it just doesn't keep that with the file.</li>
+        <li><strong>Not indexed.</strong> Pages tell search engines not to index or cache them, can't be embedded in other sites, and aren't cached by your browser.</li>
+        <li><strong>No tracking.</strong> No analytics or third-party scripts, and ShareSecure's code doesn't log IP addresses.</li>
+      </ul>
+    </section>
+
+    <section id="limits">
+      <h2>What it doesn't protect against</h2>
+      <ul>
+        <li><strong>The server operator.</strong> Encryption uses a key held on the server, so it isn't end-to-end. Whoever runs the server could read files while they exist. For sensitive files, run ShareSecure yourself.</li>
+        <li><strong>Anyone with the link.</strong> A link is all it takes to open a file until it expires. Share links privately and pick the shortest expiry that works.</li>
+        <li><strong>Your network.</strong> Your internet provider and the hosting company can see that you connected. Use Tor or a VPN if you need to hide that.</li>
+        <li><strong>The person you share with.</strong> They can screenshot or photograph a file even when downloads are turned off.</li>
+      </ul>
+    </section>
+
+    <section id="tips">
+      <h2>Good habits</h2>
+      <ul>
+        <li>Use the shortest expiry you can.</li>
+        <li>Delete a share from Your shares as soon as it's been opened.</li>
+        <li>Send links through private messages, not public channels.</li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      <div class="footer-nav">
+        <a href="/">ShareSecure</a>
+        <a href="/terms">Terms</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/changelog">Changelog</a>
+      </div>
+    </footer>
+
+  </main>
+</body>
+
+</html>

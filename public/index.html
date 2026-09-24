@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="color-scheme" content="light dark" />
+  <title>ShareSecure</title>
+  <link rel="icon" type="image/png" href="/app-icon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preload" href="/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- terms modal -->
+  <div class="modal hidden tc-modal" id="tc-modal" role="dialog" aria-modal="true" aria-labelledby="tc-title">
+    <div class="modal-content tc-modal-content">
+      <img class="tc-mark" src="/app-icon.png" alt="" width="40" height="40" />
+      <h2 id="tc-title">Before you continue</h2>
+      <div class="tc-content">
+        <p>ShareSecure is a free project run by one person. By selecting “I accept”, you agree to the <a href="/terms" target="_blank">terms of use</a> and <a href="/privacy" target="_blank">privacy policy</a>.</p>
+        <p>You’re responsible for what you share and for having the right to share it. Don’t share anything illegal, and don’t use anything here to train AI.</p>
+      </div>
+      <button id="accept-tc-btn" class="btn btn-primary btn-full">I accept</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ShareSecure home">
+      <img src="/app-icon.png" alt="" width="28" height="28" />
+      <span>ShareSecure</span>
+    </a>
+    <div id="auth-status">
+      <a class="btn btn-ghost" href="/signin" id="signin-link">Sign in</a>
+      <div class="profile hidden" id="profile">
+        <button class="profile-btn" id="profile-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu">
+          <span class="avatar" id="profile-avatar" aria-hidden="true"></span>
+          <span class="profile-name" id="profile-name"></span>
+          <svg class="profile-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          <span class="profile-dot hidden" id="profile-dot" aria-hidden="true"></span>
+        </button>
+        <div class="profile-menu hidden" id="profile-menu" role="menu" aria-labelledby="profile-btn">
+          <div class="profile-head">
+            <span class="profile-head-label">Signed in as</span>
+            <strong id="profile-menu-name"></strong>
+          </div>
+          <button class="menu-item" role="menuitem" id="menu-inbox">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <span>Sent to you</span>
+            <span class="menu-count hidden" id="menu-inbox-count"></span>
+          </button>
+          <button class="menu-item hidden" role="menuitemcheckbox" aria-checked="false" id="notify-toggle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="notify-label"></span>
+          </button>
+          <button class="menu-item" role="menuitem" id="menu-mcp">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
+            <span>Connect an AI assistant</span>
+          </button>
+          <button class="menu-item hidden" role="menuitem" id="menu-receive">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Receiving files</span>
+          </button>
+          <button class="menu-item hidden" role="menuitem" id="menu-updates">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>Updates</span>
+            <span class="menu-count hidden" id="menu-update-badge">New</span>
+          </button>
+          <div class="menu-sep" role="separator"></div>
+          <button class="menu-item" role="menuitem" id="logout-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Sign out</span>
+          </button>
+          <button class="menu-item menu-item-danger" role="menuitem" id="menu-delete">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>Delete account</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="app-container">
+    <!-- landing page (not logged in) -->
+    <section id="landing-page" class="landing hidden">
+      <div class="landing-copy">
+        <h1 class="landing-headline">Share a file.<br />Choose when it disappears.</h1>
+        <p class="landing-lede">Private, encrypted links that expire when you say.</p>
+        <div class="landing-actions">
+          <a class="btn btn-primary btn-lg" href="/signin?new=1">Create an account</a>
+          <a href="/self-host" class="btn btn-ghost btn-lg">Get the desktop app</a>
+        </div>
+      </div>
+      <div class="landing-art" aria-hidden="true">
+        <div id="rosette" class="rosette"></div>
+      </div>
+    </section>
+
+    <!-- two-col app grid (logged in) -->
+    <div class="app-grid hidden" id="app-grid">
+      <section class="panel" id="upload-card" aria-labelledby="upload-title">
+        <h2 class="panel-title" id="upload-title">New share</h2>
+
+        <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-label="Choose a file to share">
+          <span class="drop-badge"><svg class="drop-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+          <p class="drop-label drop-label-fine">Drop a file here, or <span class="drop-browse">browse</span></p>
+          <p class="drop-label drop-label-touch"><span class="drop-browse">Tap to choose a file</span></p>
+          <p class="drop-limit">PDF, DOCX, PNG or JPG, up to 10 MB</p>
+          <input type="file" id="file-input" accept=".pdf,.docx,.png,.jpg,.jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg" hidden />
+        </div>
+
+        <div class="file-preview hidden" id="file-preview">
+          <div class="file-icon" id="file-icon"></div>
+          <div class="file-meta">
+            <span class="file-name" id="file-name"></span>
+            <span class="file-size" id="file-size"></span>
+          </div>
+          <button class="btn-icon" id="clear-file" title="Remove file" aria-label="Remove file">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="fields">
+          <div id="display-name-wrap" class="field hidden">
+            <label for="display-name-input">Name <span class="label-optional">optional</span></label>
+            <input type="text" id="display-name-input" class="text-input" placeholder="Shown to people who open the link" maxlength="200" />
+          </div>
+
+          <div id="send-to-wrap" class="field hidden">
+            <label for="send-to-input">Send to people <span class="label-optional">optional</span></label>
+            <input type="text" id="send-to-input" class="text-input" placeholder="Usernames, separated by commas" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="400" />
+            <span class="field-hint">They get a request and choose whether to accept it. They won’t see who sent it.</span>
+          </div>
+
+          <div class="field">
+            <label for="expires-select">Link expires after</label>
+            <select id="expires-select">
+              <option value="1">1 hour</option>
+              <option value="6">6 hours</option>
+              <option value="12">12 hours</option>
+              <option value="24" selected>1 day</option>
+              <option value="48">2 days</option>
+              <option value="72">3 days</option>
+              <option value="168">7 days</option>
+              <option value="240">10 days</option>
+              <option value="custom">Pick a date and time…</option>
+            </select>
+          </div>
+
+          <div id="custom-expiry-wrap" class="field hidden">
+            <label for="custom-expiry-input">Expires at</label>
+            <input type="datetime-local" id="custom-expiry-input" class="text-input" />
+            <span id="custom-expiry-err" class="field-error" role="alert"></span>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="allow-annotations" />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-text">Let viewers annotate</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="allow-download" />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-text">Let viewers download the file</span>
+          </label>
+        </div>
+
+        <button class="btn btn-primary btn-full btn-lg" id="upload-btn" disabled>Create link</button>
+
+        <div class="progress-wrap hidden" id="progress-wrap">
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+      </section>
+
+      <aside class="panel panel-side" id="dashboard-card" aria-labelledby="files-title">
+        <div class="list-header">
+          <h2 class="panel-title" id="files-title">Your shares</h2>
+        </div>
+        <div id="file-list" class="file-list">
+          <p class="empty-msg">Nothing shared yet.</p>
+        </div>
+
+        <div id="inbox-section" class="inbox-section">
+          <div class="list-header">
+            <h2 class="panel-title" id="inbox-title" tabindex="-1">Sent to you</h2>
+          </div>
+          <div id="inbox-requests" class="inbox-requests"></div>
+          <div id="inbox-list" class="file-list">
+            <p class="empty-msg">No files received.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- connect an AI assistant over MCP -->
+  <div class="modal hidden" id="mcp-modal" data-dialog role="dialog" aria-modal="true" aria-labelledby="mcp-title">
+    <div class="modal-content modal-wide">
+      <div class="modal-header">
+        <h2 id="mcp-title">Connect an AI assistant</h2>
+        <button class="btn-icon" data-close aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="modal-text">Let Claude Code, Codex or any MCP client share files for you. Ask it something like “share report.pdf for 2 days” and it hands you the link.</p>
+
+      <div id="mcp-off" class="modal-block">
+        <button class="btn btn-primary btn-full" id="mcp-create">Create a connection token</button>
+      </div>
+
+      <div id="mcp-on" class="modal-block hidden">
+        <p class="modal-text" id="mcp-status"></p>
+        <div id="mcp-setup" class="mcp-setup hidden">
+          <p class="field-hint">Copy your token now. It won’t be shown again.</p>
+          <div class="code-box"><code id="mcp-token"></code><button class="btn btn-ghost btn-copy" data-copy="mcp-token">Copy</button></div>
+
+          <h3 class="modal-h3">Claude Code</h3>
+          <p class="field-hint">Run this in a terminal.</p>
+          <div class="code-box"><code id="mcp-claude"></code><button class="btn btn-ghost btn-copy" data-copy="mcp-claude">Copy</button></div>
+
+          <h3 class="modal-h3">Codex</h3>
+          <p class="field-hint">Add this to <code>~/.codex/config.toml</code>, and set <code>SHARESECURE_TOKEN</code> to your token.</p>
+          <div class="code-box"><code id="mcp-codex"></code><button class="btn btn-ghost btn-copy" data-copy="mcp-codex">Copy</button></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="mcp-rotate">Replace token</button>
+          <button class="btn btn-ghost btn-danger-ghost" id="mcp-revoke">Turn off</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- delete account -->
+  <div class="modal hidden" id="delete-modal" data-dialog role="dialog" aria-modal="true" aria-labelledby="delete-title">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="delete-title">Delete your account</h2>
+        <button class="btn-icon" data-close aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="modal-text" id="delete-text">This erases your account and every file you’ve shared from it, right away. Your links stop working. It can’t be undone.</p>
+      <form id="delete-form" class="modal-block" novalidate>
+        <div class="form-group">
+          <label for="delete-password">Enter your password to confirm</label>
+          <input type="password" id="delete-password" autocomplete="current-password" required />
+        </div>
+        <p class="auth-error" id="delete-error" role="alert"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+          <button type="submit" class="btn btn-danger" id="delete-confirm">Delete account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- receiving files (desktop / self-hosted) -->
+  <div class="modal hidden" id="receive-modal" data-dialog role="dialog" aria-modal="true" aria-labelledby="receive-title">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="receive-title">Receiving files</h2>
+        <button class="btn-icon" data-close aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="modal-text">Let people send you files through your own /send page. Each one waits until you accept it.</p>
+      <div class="modal-block receive-section">
+        <label class="switch">
+          <input type="checkbox" id="receive-toggle" />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-text">Let people send me files</span>
+        </label>
+        <div class="receive-info hidden" id="receive-info">
+          <p>Share this page. People enter your username, <strong id="receive-username"></strong>, and you accept or decline each file.</p>
+          <div class="link-box receive-link">
+            <span id="receive-url"></span>
+            <button class="btn btn-ghost btn-copy" id="receive-copy">Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- updates (desktop / self-hosted) -->
+  <div class="modal hidden" id="updates-modal" data-dialog role="dialog" aria-modal="true" aria-labelledby="updates-title">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="updates-title">Updates</h2>
+        <button class="btn-icon" data-close aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="updates-section">
+        <span class="pill pill-quiet" id="update-version"></span>
+        <p class="update-status" id="update-status" aria-live="polite"></p>
+        <div class="update-actions">
+          <button class="btn btn-primary hidden" id="update-btn"></button>
+          <button class="btn btn-ghost" id="update-check-btn">Check now</button>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="auto-update" />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-text">Install updates automatically</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- upload result modal (shown after successful upload) -->
+  <div class="result-modal hidden" id="result-card" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="result-modal-backdrop" id="result-modal-backdrop"></div>
+    <div class="result-modal-inner">
+      <button class="btn-icon result-close-btn" id="result-close-btn" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+
+      <h2 class="result-title" id="result-title">Link created</h2>
+      <p class="result-sub"><span id="result-filename"></span><span id="result-size"></span></p>
+
+      <a class="result-url" id="short-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+      <p class="result-warn hidden" id="localhost-warn">This link points to this computer, so other devices can’t open it. Use your network address (e.g. 192.168.x.x) or turn on the public link to share it.</p>
+      <div class="result-actions">
+        <button class="btn btn-primary" id="copy-btn">Copy link</button>
+        <a class="btn btn-ghost" id="open-link-btn" href="#" target="_blank" rel="noopener noreferrer">Open</a>
+      </div>
+      <p class="result-expires" id="result-expires"></p>
+
+      <div class="qr-section">
+        <div class="qr-wrap">
+          <div id="qr-canvas"></div>
+        </div>
+        <div class="qr-side">
+          <p>Scan to open the link on another device.</p>
+          <button class="btn btn-ghost" id="save-qr-btn">Save QR code</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <nav class="footer-links" aria-label="Site">
+      <a href="/terms" target="_blank">Terms</a>
+      <a href="/privacy" target="_blank">Privacy</a>
+      <a href="/security" target="_blank">Security</a>
+      <a href="/changelog" target="_blank">Changelog</a>
+      <a href="https://github.com/ishaanman7898/ShareSecure/issues" target="_blank" rel="noopener noreferrer">Report an issue</a>
+    </nav>
+    <p class="footer-note">Your IP address is visible to the server. Use Tor or a VPN if you need anonymity.</p>
+  </footer>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Changelog — ShareSecure</title>
+  <link rel="icon" type="image/png" href="/app-icon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preload" href="/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/docs.css" />
+</head>
+
+<body>
+
+  <header class="topbar">
+    <a class="topbar-brand" href="/">
+      <img src="/app-icon.png" alt="" width="26" height="26" />
+      ShareSecure
+    </a>
+    <a class="topbar-back" href="/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6" />
+      </svg>
+      Return to App
+    </a>
+  </header>
+
+  <main class="wrapper">
+
+    <header>
+      <h1 class="page-title">Changelog</h1>
+      <p class="page-subtitle">Every release, every change — documented publicly.</p>
+    </header>
+
+    <div class="timeline">
+
+      <!-- v1.9.1 -->
+      <section class="release latest">
+        <div class="release-header">
+          <span class="release-version">v1.9.1</span>
+          <span class="release-date">September 2026</span>
+          <span class="status-badge badge-done">Latest</span>
+        </div>
+
+        <div class="change-group">
+          <h3>Fixes</h3>
+          <ul class="change-list">
+            <li><strong>Mac app “is damaged”</strong> — The Mac app is now signed, so it opens instead of being reported as damaged. The first time, open it, then choose Open Anyway in System Settings → Privacy &amp; Security.</li>
+            <li><strong>Link created</strong> — The link gets its own full-width line instead of being squeezed next to the Copy button, with Copy link and Open underneath. The upload form resets for your next file.</li>
+          </ul>
+        </div>
+
+        <div class="change-group">
+          <h3>Changes</h3>
+          <ul class="change-list">
+            <li><strong>Send to several people</strong> — Enter usernames separated by commas, or ask your AI assistant to share with a list of people. Each gets their own copy to accept.</li>
+            <li><strong>Tidier desktop app</strong> — Receiving files and Updates moved into the account menu.</li>
+            <li><strong>No upload counter</strong> — The daily counter next to Your shares is gone. The limit still applies and you’ll be told if you reach it.</li>
+            <li><strong>Faster</strong> — Fonts load from ShareSecure itself instead of Google, the browser keeps the site’s code and fonts between visits, the encryption tools load only when you upload, and uploads make fewer database round trips.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- v1.9.0 -->
+      <section class="release">
+        <div class="release-header">
+          <span class="release-version">v1.9.0</span>
+          <span class="release-date">September 2026</span>
+        </div>
+
+        <div class="change-group">
+          <h3>AI assistants</h3>
+          <ul class="change-list">
+            <li><strong>Share files from Claude Code, Codex and other MCP clients</strong> — Choose Connect an AI assistant in the account menu to get a token and the setup command. Then ask your assistant to share a file and it gives you the link.</li>
+            <li><strong>Desktop</strong> — The desktop app runs its own MCP server on this computer, so assistants can share files straight from their path.</li>
+          </ul>
+        </div>
+
+        <div class="change-group">
+          <h3>Accounts</h3>
+          <ul class="change-list">
+            <li><strong>Delete your account</strong> — From the account menu on the website, on your phone and in the desktop app. It erases the account and every file shared from it right away.</li>
+            <li><strong>Sign in from the desktop app</strong> — On first launch, choose to sign in to your ShareSecure account or run ShareSecure privately on your computer. You can switch later from the tray icon.</li>
+          </ul>
+        </div>
+
+        <div class="change-group">
+          <h3>Fixes</h3>
+          <ul class="change-list">
+            <li><strong>Signed out when creating a link</strong> — Accounts created recently were signed out the moment they uploaded, because their private sign-in key was never saved. That's fixed, and affected accounts repair themselves the next time you sign in.</li>
+            <li><strong>File types</strong> — The website now checks that uploads really are PDF, Word, PNG or JPG files.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- v1.8.0 -->
+      <section class="release">
+        <div class="release-header">
+          <span class="release-version">v1.8.0</span>
+          <span class="release-date">September 2026</span>
+        </div>
+
+        <div class="change-group">
+          <h3>Desktop app</h3>
+          <ul class="change-list">
+            <li><strong>A real app</strong> — Download ShareSecure for Windows, Mac or Linux from the Host it yourself page. It opens in its own window instead of your browser.</li>
+            <li><strong>Runs in the tray</strong> — Closing the window keeps it running, so your links keep working. Quit from the tray icon.</li>
+            <li><strong>Updates itself</strong> — New versions download in the background and install the next time you quit.</li>
+            <li><strong>New icon</strong> — A vault dial with a timer ring, so you can find it in Start and Spotlight.</li>
+          </ul>
+        </div>
+
+        <div class="change-group">
+          <h3>Look and feel</h3>
+          <ul class="change-list">
+            <li><strong>Moving rosette</strong> — On the home page, circle your cursor around the rosette and its rings turn with you.</li>
+            <li><strong>Account menu</strong> — Your name, files sent to you, notifications and sign out now live in one menu at the top right.</li>
+            <li><strong>Time left at a glance</strong> — Each share shows a bar for how much of its life is left, and it turns red near the end.</li>
+            <li><strong>Phones</strong> — Bigger tap targets, no zooming when you type, and “Tap to choose a file” on touch screens.</li>
+          </ul>
+        </div>
+
+        <div class="change-group">
+          <h3>Fixes</h3>
+          <ul class="change-list">
+            <li><strong>Upload counter</strong> — “Your shares” now counts every upload today. It used to stay at 0.</li>
+            <li><strong>Daily limit</strong> — The 5-a-day limit now covers both ways of uploading, so it can’t be doubled.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- v1.7.0 -->
+      <section class="release">
+        <div class="release-header">
+          <span class="release-version">v1.7.0</span>
+          <span class="release-date">September 2026</span>
+        </div>
+
+        <div class="change-group">
+          <h3>File requests</h3>
+          <ul class="change-list">
+            <li><strong>Accept or decline</strong> — Files sent to your username arrive as requests. You see the name, type, size and an optional note, and nothing can be opened until you accept it. Declining erases the file.</li>
+            <li><strong>Notifications</strong> — A bell with a count, a toast when a request arrives, the count in the tab title, and optional system notifications that don’t show file names.</li>
+            <li><strong>Send while uploading</strong> — The web version’s upload form has an optional “Send to a user” field.</li>
+            <li><strong>Receiving on the desktop version</strong> — Turn on “Let people send me files” to share a /send page where people enter your username to send you a file. It’s off until you turn it on, and at most 20 requests can wait at once.</li>
+            <li><strong>Honest file names</strong> — A file’s shown name always ends in its real type, so a PDF can’t arrive looking like an .exe.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- v1.6.1 -->
+      <section class="release">
+        <div class="release-header">
+          <span class="release-version">v1.6.1</span>
+          <span class="release-date">September 2026</span>
+        </div>
+
+        <div class="change-group">
+          <h3>Fixes</h3>
+          <ul class="change-list">
+            <li><strong>In-app updates on Windows</strong> — Updates no longer fail when Git for Windows’ <code>tar</code> comes first on the PATH.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- v1.6.0 -->
+      <section class="release">
+        <div class="release-header">
+          <span class="release-version">v1.6.0</span>
+          <span class="release-date">September 2026</span>
+        </div>
+
+        <div class="change-group">
+          <h3>Sign in</h3>
+          <ul class="change-list">
+            <li><strong>Sign-in page</strong> — A proper page for signing in and creating an account replaces the pop-up.</li>
+            <li><strong>Self-hosted owner account</strong> — The desktop version asks you to create an owner account on first run. Only the owner can upload and manage files. Passwords use salted scrypt, sessions are signed and expire, and repeated wrong passwords lock sign-in.</li>
+          </ul>
+        </div>
+
+        <div class="change-group">
+          <h3>Nothing left behind</h3>
+          <ul class="change-list">
+            <li><strong>Erased on expiry</strong> — Self-hosted files are erased within 30 seconds of expiring, or immediately when someone opens the dead link. The database uses <code>secure_delete</code>, which destroys each file’s own key, and the stored file is overwritten before it’s removed.</li>
+            <li><strong>Expiry fix</strong> — Links that expired earlier the same day were sometimes kept until the next day. Fixed on both versions.</li>
+            <li><strong>Browser cleanup</strong> — Expired shares disappear from your list and your browser’s storage on their own.</li>
+            <li><strong>Your data folder</strong> — Self-hosted data now lives in your user app-data folder, apart from the program and out of OneDrive.</li>
+          </ul>
+        </div>
+
+        <div class="change-group">
+          <h3>Updates</h3>
+          <ul class="change-list">
+            <li><strong>In-app updates</strong> — The desktop version shows when a new release is out. Install it with one click, or turn on automatic updates. ShareSecure restarts itself on the new version.</li>
+          </ul>
+        </div>
+
+        <div class="change-group">
+          <h3>Viewer and security</h3>
+          <ul class="change-list">
+            <li><strong>Simpler viewer</strong> — Removed rotate, theme, fullscreen, the badge and the footer. Five pen colours instead of ten; sending to a user moved into the share panel.</li>
+            <li><strong>ZK proof checks</strong> — The UniGroth verifier now recomputes its checks itself and binds every opened value to its position and the public inputs.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- v1.5.0 -->
+      <section class="release">
+        <div class="release-header">
+          <span class="release-version">v1.5.0</span>
+          <span class="release-date">September 2026</span>
+        </div>
+
+        <div class="change-group">
+          <h3>Self-hosting</h3>
+          <ul class="change-list">
+            <li><strong>New self-host page</strong> — One-command install for macOS, Linux, Windows and Docker, with the right command picked for your system. Linked from the home page.</li>
+            <li><strong>Docker support</strong> — Added a Dockerfile and compose file. The image builds straight from GitHub, and the encryption key lives in the data volume so it survives updates.</li>
+            <li><strong>Installer fixes</strong> — Re-running the Windows installer without Git no longer deletes your files, errors no longer close the PowerShell window, and the “start now?” prompt works under <code>curl | bash</code>.</li>
+            <li><strong>Correct share links</strong> — Links follow your <code>PORT</code> setting instead of always pointing at port 3000.</li>
+          </ul>
+        </div>
+
+        <div class="change-group">
+          <h3>Design</h3>
+          <ul class="change-list">
+            <li><strong>Black and white</strong> — The app, docs and viewer are now pure monochrome.</li>
+            <li><strong>One-screen home page</strong> — The landing page fits the window without scrolling on desktop and phones.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- v1.4.0 -->
+      <section class="release">
+        <div class="release-header">
+          <span class="release-version">v1.4.0</span>
+          <span class="release-date">September 2026</span>
+        </div>
+
+        <div class="change-group">
+          <h3>Redesign</h3>
+          <ul class="change-list">
+            <li><strong>New look</strong> — Rebuilt interface with a new rosette mark and a single typeface across the app, docs and viewer.</li>
+            <li><strong>Light and dark mode</strong> — The app and docs pages follow your system setting.</li>
+            <li><strong>Cleaner upload flow</strong> — Simpler form with switches for annotations and downloads, a calmer file list and a redesigned link modal.</li>
+            <li><strong>Accessibility</strong> — Keyboard-operable drop zone, Escape closes dialogs, visible focus rings and labelled controls.</li>
+          </ul>
+        </div>
+
+        <div class="change-group">
+          <h3>Fixes</h3>
+          <ul class="change-list">
+            <li><strong>Filename escaping</strong> — File and user names are now HTML-escaped in the dashboard and inbox.</li>
+            <li><strong>Custom expiry message</strong> — The warning now states the correct 10-day limit.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- v1.2.0 -->
+      <section class="release">
+        <div class="release-header">
+          <span class="release-version">v1.2.0</span>
+          <span class="release-date">May 2026</span>
+        </div>
+
+        <div class="change-group">
+          <h3>New Features</h3>
+          <ul class="change-list">
+            <li><strong>Image uploads</strong> — PNG and JPEG files now accepted alongside PDF and DOCX. Magic byte validation ensures content integrity.</li>
+            <li><strong>Annotation system restored</strong> — Per-document drawing toolbar with pen, highlighter, eraser, cursor and 10 colours. Annotations saved server-side, per-link isolated.</li>
+            <li><strong>Annotation keyboard shortcuts</strong> — C=cursor, P=pen, H=highlight, E=eraser, Z=undo, X=clear page, 1–0 cycle colours.</li>
+            <li><strong>Two-column dashboard layout</strong> — Upload form and file dashboard shown side-by-side after login on desktop.</li>
+            <li><strong>Upload result modal</strong> — Success state shown as a popup overlay with link, QR code and actions. Upload form stays accessible behind it.</li>
+            <li><strong>Anonymous file inbox</strong> — Send files to registered users without revealing your identity.</li>
+          </ul>
+        </div>
+
+        <div class="change-group">
+          <h3>Privacy &amp; Security</h3>
+          <ul class="change-list">
+            <li><strong>Session-only auth</strong> — Auth token moved to <code>sessionStorage</code>. Sessions no longer persist across browser restarts.</li>
+            <li><strong>10-day expiry cap</strong> — Maximum link lifetime reduced to 10 days. Expiry options cleaned up (removed 1 min, 5 min, 14-day, 30-day).</li>
+            <li><strong>No user-file association</strong> — Server never stores a user ID next to a file. Dashboard data lives in <code>localStorage</code> only.</li>
+            <li><strong>ZK anonymous uploads</strong> — Groth16 zero-knowledge proofs used for rate-limit enforcement without revealing identity.</li>
+          </ul>
+        </div>
+
+        <div class="change-group">
+          <h3>Viewer Polish</h3>
+          <ul class="change-list">
+            <li><strong>Search removed</strong> — PDF text search removed to prevent content extraction via search queries.</li>
+            <li><strong>Compact countdown</strong> — Timer now shows "4d 2h" / "3h 45m" / "12m 30s" instead of verbose "70h 23m 14s".</li>
+            <li><strong>Fit-to-width icon</strong> — Fixed duplicate fullscreen/fit icon. Fit button now uses a distinct expand-diagonal icon.</li>
+            <li><strong>Title truncation</strong> — Document title truncated more aggressively to prevent overlap with the countdown timer.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- v1.1.0 -->
+      <section class="release">
+        <div class="release-header">
+          <span class="release-version">v1.1.0</span>
+          <span class="release-date">March 2026</span>
+        </div>
+
+        <div class="change-group">
+          <h3>Security &amp; Privacy</h3>
+          <ul class="change-list">
+            <li><strong>In-file metadata stripping</strong> — Automatic scrubbing of PDF and DOCX metadata (Author, computer, revision info).</li>
+            <li><strong>HMAC integrity hashes</strong> — HMAC-SHA256 keyed with a secret salt prevents correlation with public file databases.</li>
+            <li><strong>Security headers</strong> — Full suite of Referrer-Policy, nosniff, Frame-Options, and Permissions-Policy.</li>
+            <li><strong>Reduced database footprint</strong> — Removed <code>short_id</code> from upload logs to break user→file association.</li>
+          </ul>
+        </div>
+
+        <div class="change-group">
+          <h3>Bug Fixes</h3>
+          <ul class="change-list">
+            <li><strong>Upload quota bypass closed</strong> — Quotas now persist even if a file is immediately deleted.</li>
+            <li><strong>DOCX Viewer</strong> — Fixed rendering of Word documents using Mammoth.js for client-side HTML conversion.</li>
+            <li><strong>Memory leaks</strong> — Resolved various <code>TypeError</code> crashes related to DOM replacement.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- v1.0.x -->
+      <section class="release">
+        <div class="release-header">
+          <span class="release-version">v1.0.x</span>
+          <span class="release-date">March 2026</span>
+          <span class="status-badge badge-plan">Patches</span>
+        </div>
+
+        <div class="change-group">
+          <h3>Features</h3>
+          <ul class="change-list">
+            <li><strong>Self-host Admin Mode</strong> — Automatic detection and exposure of admin UI for local deployments.</li>
+            <li><strong>Document Rename</strong> — Uploaders can set custom display names for their files.</li>
+            <li><strong>Forward Secrecy</strong> — Per-file key wrapping for stored content.</li>
+            <li><strong>Screenshot Protection</strong> — Blackout behaviors on tab blur or visibility change.</li>
+          </ul>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="footer">
+      <div class="footer-nav">
+        <a href="/">App Home</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/security">Security</a>
+        <a href="/terms">Terms & Conditions</a>
+        <a href="https://github.com/ishaanman7898/ShareSecure/issues">Report Issue</a>
+      </div>
+      <p class="footer-legal">
+        ShareSecure is an open-source project. Every change is documented here for maximum transparency.
+      </p>
+      <p class="footer-copyright">
+        &copy; 2026 <strong>ShareSecure</strong>. Privacy by Design. MIT Licensed.
+      </p>
+    </footer>
+
+  </main>
+</body>
+
+</html>
