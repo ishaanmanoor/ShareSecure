@@ -1,6 +1,6 @@
 # ShareSecure self-hosted image
 #   docker run -d --name sharesecure -p 3000:3000 -v sharesecure-data:/app/data \
-#     $(docker build -q https://github.com/ishaanman7898/ShareSecure.git)
+#     $(docker build -q https://github.com/ishaanmanoor/ShareSecure.git)
 
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app

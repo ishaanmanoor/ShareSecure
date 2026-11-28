@@ -7,7 +7,7 @@
 $ErrorActionPreference = 'Stop'
 
 # -- config (override via env vars) ------------------------------------------
-$RepoUrl    = if ($env:SHARESECURE_REPO) { $env:SHARESECURE_REPO } else { "https://github.com/ishaanman7898/ShareSecure" }
+$RepoUrl    = if ($env:SHARESECURE_REPO) { $env:SHARESECURE_REPO } else { "https://github.com/ishaanmanoor/ShareSecure" }
 $InstallDir = if ($env:SHARESECURE_DIR)  { $env:SHARESECURE_DIR  } else { "$env:USERPROFILE\sharesecure" }
 $Port       = if ($env:SHARESECURE_PORT) { $env:SHARESECURE_PORT } else { "3000" }
 $MinNode    = 22   # 22+ has the WebSocket the relay (public links) needs; 20 is past its end of life

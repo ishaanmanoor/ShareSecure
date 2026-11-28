@@ -1,6 +1,6 @@
 (function () {
-  const REPO = 'https://github.com/ishaanman7898/ShareSecure';
-  const RAW = 'https://raw.githubusercontent.com/ishaanman7898/ShareSecure/main/public';
+  const REPO = 'https://github.com/ishaanmanoor/ShareSecure';
+  const RAW = 'https://raw.githubusercontent.com/ishaanmanoor/ShareSecure/main/public';
 
   // Serve the scripts from this site when it's a real https deployment;
   // fall back to GitHub for localhost.

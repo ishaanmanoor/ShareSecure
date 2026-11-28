@@ -7,7 +7,7 @@
 set -euo pipefail
 
 # ── config (override via env vars) ──────────────────────────────────────────
-REPO_URL="${SHARESECURE_REPO:-https://github.com/ishaanman7898/ShareSecure}"
+REPO_URL="${SHARESECURE_REPO:-https://github.com/ishaanmanoor/ShareSecure}"
 INSTALL_DIR="${SHARESECURE_DIR:-$HOME/sharesecure}"
 PORT="${SHARESECURE_PORT:-3000}"
 MIN_NODE=22   # 22+ has the WebSocket the relay (public links) needs; 20 is past its end of life

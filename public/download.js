@@ -3,7 +3,7 @@
 (function () {
   const primary = document.getElementById('dl-primary');
   if (!primary) return;
-  const DL = 'https://github.com/ishaanman7898/ShareSecure/releases/latest/download';
+  const DL = 'https://github.com/ishaanmanoor/ShareSecure/releases/latest/download';
   const BUILDS = [
     // one installer for both Intel/AMD and ARM (Snapdragon) PCs
     { id: 'win', label: 'Windows', file: 'ShareSecure-Setup.exe' },

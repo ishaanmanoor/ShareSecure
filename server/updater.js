@@ -15,7 +15,7 @@ const path = require('path');
 const { execFile } = require('child_process');
 const settings = require('./settings');
 
-const REPO = 'ishaanman7898/ShareSecure';
+const REPO = 'ishaanmanoor/ShareSecure';
 const ROOT = path.join(__dirname, '..');
 const RESTART_CODE = 75;
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;

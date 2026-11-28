@@ -5,8 +5,8 @@
 <p align="center">Share a file through a private link that stops working when you say.</p>
 
 <p align="center">
-  <a href="https://github.com/ishaanman7898/ShareSecure/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ishaanman7898/ShareSecure?label=release" /></a>
-  <a href="https://github.com/ishaanman7898/ShareSecure/actions/workflows/verify-site.yml"><img alt="Live site matches this code" src="https://img.shields.io/github/actions/workflow/status/ishaanman7898/ShareSecure/verify-site.yml?label=live%20site%20verified" /></a>
+  <a href="https://github.com/ishaanmanoor/ShareSecure/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ishaanmanoor/ShareSecure?label=release" /></a>
+  <a href="https://github.com/ishaanmanoor/ShareSecure/actions/workflows/verify-site.yml"><img alt="Live site matches this code" src="https://img.shields.io/github/actions/workflow/status/ishaanmanoor/ShareSecure/verify-site.yml?label=live%20site%20verified" /></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue" /></a>
   <img alt="End-to-end encrypted" src="https://img.shields.io/badge/end--to--end-encrypted-1e3fd8" />
   <img alt="No tracking" src="https://img.shields.io/badge/tracking-none-success" />
@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://sharesecure-du8.pages.dev">Website</a> ·
-  <a href="https://github.com/ishaanman7898/ShareSecure/releases/latest">Desktop app</a> ·
+  <a href="https://github.com/ishaanmanoor/ShareSecure/releases/latest">Desktop app</a> ·
   <a href="https://sharesecure-du8.pages.dev/self-host">Self-hosting</a> ·
   <a href="https://sharesecure-du8.pages.dev/changelog">Changelog</a>
 </p>
@@ -28,7 +28,7 @@ Upload almost any file (documents, spreadsheets, images, video, ZIPs), several f
 | | Where your files live | Links work | Limits |
 |---|---|---|---|
 | **[Website](https://sharesecure-du8.pages.dev)** | ShareSecure's servers (Cloudflare + Turso), encrypted | Any time until they expire | 5 uploads a day, 10 MB each, all free |
-| **[Desktop app](https://github.com/ishaanman7898/ShareSecure/releases/latest)** | Only your computer | Until they expire, while the computer is on | 100 MB each (10 MB to send to usernames), no daily limit |
+| **[Desktop app](https://github.com/ishaanmanoor/ShareSecure/releases/latest)** | Only your computer | Until they expire, while the computer is on | 100 MB each (10 MB to send to usernames), no daily limit |
 | **[Self-hosted](#self-hosting)** (command line or Docker) | Only your machine or server | While the server is running | 100 MB each (10 MB to send to usernames), no daily limit |
 
 Your ShareSecure account is the website; the desktop app is ShareSecure running privately on your own computer, nothing in between. The installers aren't code-signed yet: on Windows choose **More info → Run anyway**, and on a Mac open the app once, then go to **System Settings → Privacy & Security** and choose **Open Anyway**.
@@ -191,7 +191,7 @@ irm https://sharesecure-du8.pages.dev/install.ps1 | iex
 
 ```bash
 docker run -d --name sharesecure --restart unless-stopped -p 3000:3000 \
-  -v sharesecure-data:/app/data $(docker build -q https://github.com/ishaanman7898/ShareSecure.git)
+  -v sharesecure-data:/app/data $(docker build -q https://github.com/ishaanmanoor/ShareSecure.git)
 ```
 
 The installers set up Node.js if needed and start ShareSecure at `http://localhost:3000`. The first time you open it, you create the owner account. Only the owner can upload; people you share with don't need an account. Setting up from another device (or through Docker) asks for the setup code the server prints when it starts (`docker logs sharesecure`), so nobody else on the network can claim it first.
@@ -212,11 +212,11 @@ The installers set up Node.js if needed and start ShareSecure at `http://localho
 | `ENCRYPTION_KEY` | generated | Encrypts every file. Changing it makes existing files unreadable. |
 | `DATA_DIR` | app-data folder | Where the database and encrypted files are stored. |
 
-To install by hand: `git clone https://github.com/ishaanman7898/ShareSecure.git`, then `npm install --omit=dev` and `npm start` (Node.js 22+).
+To install by hand: `git clone https://github.com/ishaanmanoor/ShareSecure.git`, then `npm install --omit=dev` and `npm start` (Node.js 22+).
 
 ## Architecture
 
-[![Architecture diagram of ishaanman7898/sharesecure](https://gitdiagram.com/ishaanman7898/sharesecure/diagram.png)](https://gitdiagram.com/ishaanman7898/sharesecure?utm_source=readme&utm_medium=picture)
+[![Architecture diagram of ishaanmanoor/sharesecure](https://gitdiagram.com/ishaanmanoor/sharesecure/diagram.png)](https://gitdiagram.com/ishaanmanoor/sharesecure?utm_source=readme&utm_medium=picture)
 
 The full map (what runs where, how a share travels, the desktop process model, releasing and gotchas) is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short: there are two backends for the same browser code. The website's API runs on Cloudflare Pages Functions with a Turso database; the desktop app and self-hosted installs run an Express server with SQLite. The encryption, sign-in, token, key-log and file-type code lives once in `public/` and is shared by the browser, both backends and the local MCP package, and so is what the three MCP servers have in common (`public/mcp-common.js`).
 
