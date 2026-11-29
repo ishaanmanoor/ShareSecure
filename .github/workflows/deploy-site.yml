@@ -1,0 +1,29 @@
+# Deploys public/ and functions/ to the Cloudflare Pages project "sharesecure"
+# (https://sharesecure-du8.pages.dev) on every push to main.
+name: Deploy the site
+
+on:
+  push:
+    branches: [main]
+    paths: ['public/**', 'functions/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes wrangler@4 pages deploy public --project-name sharesecure --branch main --commit-hash ${{ github.sha }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: d02ac96518404ff3aba663e31bfdae28
