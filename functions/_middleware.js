@@ -43,9 +43,10 @@ export async function onRequest(context) {
   h.set('Referrer-Policy', 'no-referrer');
 
   // Search engines never index or cache a link or the app. The only pages
-  // they may index are the public guides and comparisons, written for people
-  // searching for a safe way to send something (see robots.txt).
-  const indexable = /^\/(guides|compare)(\/|$)/.test(path) || path === '/robots.txt' || path === '/sitemap.xml';
+  // they may index are the about page and the public guides and comparisons,
+  // written for people searching for a safe way to send something (see
+  // robots.txt).
+  const indexable = /^\/(guides|compare)(\/|$)/.test(path) || path === '/about' || path === '/robots.txt' || path === '/sitemap.xml';
   if (!indexable) h.set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
 
   // block framing so files can't be embedded/traced via iframes

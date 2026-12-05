@@ -209,6 +209,7 @@ app.get('/privacy', (req, res) => {
 app.get('/security', (req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'security.html'));
 });
+app.get('/about', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'about.html')));
 // the open source ShareSecure is built on, and its licenses
 app.get('/licenses', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'licenses.html')));
 

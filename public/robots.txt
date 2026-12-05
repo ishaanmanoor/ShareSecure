@@ -1,6 +1,7 @@
-# Only the guides and comparisons are for search engines. Links, files and
+# Only the about page, guides and comparisons are for search engines. Links, files and
 # the app are never indexed (they also send X-Robots-Tag: noindex).
 User-agent: *
+Allow: /about
 Allow: /guides
 Allow: /compare
 Disallow: /
