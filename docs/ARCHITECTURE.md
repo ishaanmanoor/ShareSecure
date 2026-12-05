@@ -110,6 +110,8 @@ tests/         node:test suites: hosted-security (website), self-hosted, relay,
                desktop-send (the desktop's sends against the website's handlers),
                desktop-convert; website-schema.sql is the base table they load
 docs/          this file, SECURITY.md, SIGNING.md
+.github/workflows/  deploy-site and deploy-relay (main → Cloudflare), desktop
+               (tags → installers), verify-site and key-log (public checks)
 ```
 
 ## How a share travels
@@ -169,10 +171,12 @@ phone ──> sharesecure-du8.pages.dev/l/<computer>/r/<id>   (viewer.html, from
   unread. An answer whose reader leaves, or takes nothing for `IDLE_WITHIN`,
   is called off with `{ t: 'cancel', id }`, and relay.js stops reading it.
   Older computers ignore `cancel`, so the protocol stays compatible.
-- The relay is deployed by hand: `npx wrangler deploy --config relay/wrangler.toml`
-  (that file is in git, unlike other wrangler.toml files: it holds no
-  secrets). Pushing to main does **not** deploy it. `tests/relay.test.cjs`
-  runs the Worker in Node with stand-ins for the parts of the runtime it uses.
+- The relay deploys itself: a push to main that changes `relay/` runs
+  `.github/workflows/deploy-relay.yml` (`wrangler deploy --config
+  relay/wrangler.toml`; that file is in git, unlike other wrangler.toml files,
+  because it holds no secrets). Run the workflow by hand to redeploy without a
+  change. `tests/relay.test.cjs` runs the Worker in Node with stand-ins for the
+  parts of the runtime it uses.
 
 ### Sending to a username
 
@@ -269,14 +273,40 @@ When the user says **"push"**, do the whole release:
    to npm by hand (`cd packages/sharesecure-mcp && npm publish`).
 4. Commit (one-line message, no AI attribution), push `main`, push tag
    `vX.Y.Z`, `gh release create vX.Y.Z --title vX.Y.Z --notes "…"`.
-5. Pushing `main` deploys the website (Cloudflare Pages git integration).
-   The tag builds desktop installers (`.github/workflows/desktop.yml`) and
-   attaches them; installed apps auto-update from the latest release.
-6. If `relay/` changed, deploy it by hand (see above).
+5. Pushing `main` deploys what changed, from GitHub Actions:
+   `deploy-site.yml` (`public/` or `functions/` changed) runs `wrangler pages
+   deploy` to the Pages project `sharesecure`, and `deploy-relay.yml`
+   (`relay/` changed) deploys the relay. Both need the repository secret
+   `CLOUDFLARE_API_TOKEN`. The tag builds desktop installers
+   (`desktop.yml`) and attaches them; installed apps and self-hosted servers
+   auto-update from the latest release.
 
-`verify-site` (CI on every push) checks the live site serves exactly this
-repo's `public/`, so never hand-edit production (there's deliberately no
-`wrangler pages deploy` script).
+`verify-site` (CI on every push to `public/`, and daily) checks the live site
+serves exactly this repo's `public/`, so production is only ever deployed by
+the workflow, never from a laptop (there's deliberately no deploy script in
+package.json).
+
+### The repository and its rules
+
+The code lives at **github.com/ishaanmanoor/ShareSecure** (it moved from
+`ishaanman7898` in November 2026; package.json's `publish`, `server/updater.js`
+and the install scripts point there, so that's where updates come from).
+Its rulesets (Settings → Rules → Rulesets) guard the two refs that reach
+users, since `main` deploys the website and a `v*` tag becomes an update for
+every installed app:
+
+| Ruleset | Applies to | Rules | Who may bypass |
+|---|---|---|---|
+| main: only the owner pushes | the default branch | restrict updates, no deletion, no force push | repository admins (the owner) |
+| Release tags | `refs/tags/v*` | restrict creation, updates and deletion, no force push | repository admins |
+| key-log-witness: frozen record | `key-log-witness` | restrict updates, no deletion, no force push | nobody |
+
+So the owner pushes `main` and tags straight from the command line, while
+anything else (a collaborator, a workflow's `GITHUB_TOKEN`, a compromised
+dependency in CI with `contents: write`) can't change `main` or make, move or
+delete a release tag. The witness branch keeps the key log's records up to
+October 2026 (see `key-log.yml`) and can't be rewritten. Change the rules
+with `gh api repos/ishaanmanoor/ShareSecure/rulesets` (admin token).
 
 ## Licenses and legal pages
 

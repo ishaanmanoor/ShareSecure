@@ -65,6 +65,7 @@ Please don't open a public issue for security problems. Email **ishaanmanoor1@gm
 
 - Every script, pdf.js and mammoth included, is served from this site, and the Content-Security-Policy allows no others. mammoth is also pinned with an integrity hash.
 - The desktop app, signed in to an account, runs the website's code from its own copy instead of downloading it, so a compromised server can't change the code that encrypts your files.
+- **Only the owner can ship code.** The website deploys from `main`, and every desktop app and self-hosted server updates from the latest `v*` release tag, so the repository's rules let only its owner push `main` or make, move or delete a release tag. A workflow (even one with write access), a collaborator or a compromised build dependency can't.
 - **Anyone can check the website serves exactly this repository's code.** `npm run verify-site` fetches every file the browser runs from the live site and compares it byte for byte with your checkout, printing each file's SHA-256. A public [GitHub Action](../.github/workflows/verify-site.yml) runs the same check after every deploy and every day, so a changed page would show up there.
 
 **The desktop app's server only answers this computer**
@@ -139,7 +140,7 @@ These deter casual copying. The watermark is what makes a leak traceable.
 - **Timing and IP addresses.** With little traffic, a token picked up shortly before an upload (a new browser, or after using up the wallet) could hint at who uploaded. Your IP address does the same for anyone who sees it.
 - **Your IP address** is visible to the hosting provider and your network. Use Tor or a VPN if that matters.
 - **Someone who can already run programs as you on your computer** can still read the desktop app's data folder, and the saved sign-in is only as safe as your operating system's key store. Like any desktop app, it can't protect you from malware already on the computer. (On Linux, Electron can't check the app's code against its hash before running it.)
-- **The installers aren't code-signed yet** (see [SIGNING.md](SIGNING.md)), so a download is only as trustworthy as GitHub and its HTTPS. Updates come from the same releases, checked against the SHA-512 listed in the release's `latest.yml`, which guards against a broken download but not against someone who controls the release.
+- **The installers aren't code-signed yet** (see [SIGNING.md](SIGNING.md)), so a download is only as trustworthy as GitHub, its HTTPS and the owner's GitHub account (only it can make a release tag). Updates come from the same releases, checked against the SHA-512 listed in the release's `latest.yml`, which guards against a broken download but not against someone who controls the release.
 
 ## Removed
 

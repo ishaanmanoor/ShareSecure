@@ -226,13 +226,14 @@ public/       website and app UI (served by both backends), plus the shared
 functions/    Cloudflare Pages Functions: the website's API, including /mcp
 server/       Express server for the desktop app and self-hosted installs
 desktop/      Electron app, the converter (FFmpeg is fetched on first use), icons and the update page
-relay/        ShareSecure's relay for links to a computer (Cloudflare Worker: npx wrangler deploy --config relay/wrangler.toml)
+relay/        ShareSecure's relay for links to a computer (a Cloudflare Worker, deployed by GitHub Actions)
 packages/     sharesecure-mcp, the local MCP server (npm)
-scripts/      verify-site (live site = this code) and kt-monitor (key log audit)
+scripts/      verify-site (live site = this code), kt-monitor (key log audit) and release helpers
 tests/        security tests for the website, the self-hosted server, the
               desktop app's sending and converting, the RFC test vectors they
               check against, and the website's base table
 docs/         ARCHITECTURE.md (how it all fits together), security and signing
+.github/      workflows: deploy the site and relay, build installers, check the live site and key log
 ```
 
 ## Development
@@ -249,6 +250,8 @@ npm run rosette     # re-draw the rosette logo from desktop/rosette.js
 ```
 
 Releases are `vX.Y.Z` tags. Pushing one builds the Windows, macOS and Linux installers in GitHub Actions and attaches them to the release. Self-hosted installs and the desktop app update from the latest release. Signing (macOS with a Developer ID, Windows through SignPath Foundation) is described in [docs/SIGNING.md](docs/SIGNING.md).
+
+Pushing `main` deploys the website and the relay from GitHub Actions (each only when its files changed), with the repository secret `CLOUDFLARE_API_TOKEN`. The repository's rulesets let only the owner change `main` or make, move or delete a release tag, so no workflow or collaborator can ship code to users on their own ([details](docs/ARCHITECTURE.md#the-repository-and-its-rules)).
 
 The website runs on Cloudflare Pages with a Turso database. It needs these
 settings (as encrypted secrets, under Pages → Settings → Variables and Secrets):
