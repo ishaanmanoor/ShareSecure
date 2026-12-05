@@ -103,8 +103,17 @@ fi
 header "Downloading ShareSecure"
 
 if [ -d "$INSTALL_DIR/.git" ]; then
-  step "Existing installation found — pulling latest..."
-  git -C "$INSTALL_DIR" pull --ff-only
+  step "Existing installation found — updating..."
+  # Installs from before ShareSecure moved to github.com/ishaanmanoor still
+  # point at the old repository, whose history is different, so a pull can't
+  # work: fetch from REPO_URL and move to it, unless files here were changed.
+  # .env and data/ aren't tracked, so they stay.
+  if [ -n "$(git -C "$INSTALL_DIR" status --porcelain --untracked-files=no)" ]; then
+    err "Files in $INSTALL_DIR were changed. Commit or undo the changes, then run this again."
+  fi
+  git -C "$INSTALL_DIR" remote set-url origin "$REPO_URL"
+  git -C "$INSTALL_DIR" fetch --depth=1 --force origin main
+  git -C "$INSTALL_DIR" checkout --force -B main FETCH_HEAD
   ok "Updated to latest version"
 elif command -v git &>/dev/null; then
   step "Cloning from $REPO_URL..."

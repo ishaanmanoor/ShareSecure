@@ -81,7 +81,18 @@ Write-Header "Downloading ShareSecure"
 
 if (Test-Path (Join-Path $InstallDir ".git")) {
   Write-Step "Existing installation found - updating..."
-  git -C $InstallDir pull --ff-only
+  # Installs from before ShareSecure moved to github.com/ishaanmanoor still
+  # point at the old repository, whose history is different, so a pull can't
+  # work: fetch from $RepoUrl and move to it, unless files here were changed.
+  # .env and data\ aren't tracked, so they stay.
+  if (git -C $InstallDir status --porcelain --untracked-files=no) {
+    Write-Fail "Files in $InstallDir were changed. Commit or undo the changes, then run this again."
+  }
+  git -C $InstallDir remote set-url origin $RepoUrl
+  git -C $InstallDir fetch --depth=1 --force origin main
+  if ($LASTEXITCODE -ne 0) { Write-Fail "Couldn't download the update from $RepoUrl." }
+  git -C $InstallDir checkout --force -B main FETCH_HEAD
+  if ($LASTEXITCODE -ne 0) { Write-Fail "Couldn't switch to the update." }
   Write-Ok "Updated to latest version"
 } elseif (Get-Command git -ErrorAction SilentlyContinue) {
   Write-Step "Cloning from $RepoUrl..."

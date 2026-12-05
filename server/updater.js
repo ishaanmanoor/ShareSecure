@@ -128,7 +128,10 @@ async function installFromGit(tag) {
   require('./db').db.pragma('wal_checkpoint(TRUNCATE)');
   const restoreDb = protectLegacyDb();
   try {
-    await run('git', ['fetch', '--depth=1', '--force', 'origin', `refs/tags/${tag}:refs/tags/${tag}`], ROOT);
+    // From REPO, not the clone's own origin: installs cloned before the move
+    // to ishaanmanoor still have the old repository as origin, and it gets no
+    // new tags.
+    await run('git', ['fetch', '--depth=1', '--force', `https://github.com/${REPO}.git`, `refs/tags/${tag}:refs/tags/${tag}`], ROOT);
     await run('git', ['checkout', '--force', tag], ROOT);
     restoreDb();
     await run('npm', ['install', '--omit=dev', '--omit=optional', '--no-audit', '--no-fund'], ROOT);

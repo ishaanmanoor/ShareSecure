@@ -291,6 +291,11 @@ package.json).
 The code lives at **github.com/ishaanmanoor/ShareSecure** (it moved from
 `ishaanman7898` in November 2026; package.json's `publish`, `server/updater.js`
 and the install scripts point there, so that's where updates come from).
+Installs from before v1.29.0 still look at the old repository, which can't
+be updated any more: people download the app again or re-run the install
+script, which re-points an old git install's `origin` (their histories
+differ, so it checks out the new `main` rather than pulling). The
+self-hosted updater fetches tags from `REPO`, never the clone's `origin`.
 Its rulesets (Settings → Rules → Rulesets) guard the two refs that reach
 users, since `main` deploys the website and a `v*` tag becomes an update for
 every installed app:
