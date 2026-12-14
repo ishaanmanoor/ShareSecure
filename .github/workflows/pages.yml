@@ -1,4 +1,4 @@
-# Deploys the landing page in pages/ to GitHub Pages: https://ishaanmanoor.github.io/ShareSecure/
+# Publishes pages/ to https://ishaanmanoor.github.io/ShareSecure/, which redirects to https://sharesecure-du8.pages.dev/
 name: Pages
 
 on:
@@ -24,7 +24,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: cp desktop/icon.png pages/
+      - run: cp pages/index.html pages/404.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
