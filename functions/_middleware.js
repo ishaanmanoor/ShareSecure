@@ -1,3 +1,5 @@
+import { DOWN, maintenance } from './_maintenance.js';
+
 // Every script, pdf.js and mammoth included, comes from this site itself.
 const PAGE_CSP = [
   "default-src 'self'",
@@ -21,7 +23,7 @@ const RELAY = 'https://sharesecure-relay.ishman.workers.dev';
 const COMPUTER_CSP = PAGE_CSP.replace("connect-src 'self'", `connect-src 'self' ${RELAY}`);
 
 export async function onRequest(context) {
-  const response = await context.next();
+  const response = (DOWN && maintenance(context.request)) || await context.next();
   const h = new Headers(response.headers);
 
   // Pages, the API and file content are never cached (no browser history of
@@ -29,7 +31,7 @@ export async function onRequest(context) {
   // private, so browsers keep them: fonts and icons for a week, scripts and
   // styles revalidated on every load so a deploy is picked up at once.
   const path = new URL(context.request.url).pathname;
-  const isOwnAsset = !path.startsWith('/api/') && !path.startsWith('/r/') && !path.startsWith('/l/');
+  const isOwnAsset = response.status !== 503 && !path.startsWith('/api/') && !path.startsWith('/r/') && !path.startsWith('/l/');
   if (isOwnAsset && /\.(woff2|png|ico|svg)$/.test(path)) {
     h.set('Cache-Control', 'public, max-age=604800');
   } else if (isOwnAsset && /\.(js|css)$/.test(path)) {

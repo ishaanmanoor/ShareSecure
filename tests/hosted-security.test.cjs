@@ -1433,3 +1433,26 @@ test('MCP: watermark is an option, off unless asked, and sealed with the name', 
   const local = fs.readFileSync(path.join(root, 'packages', 'sharesecure-mcp', 'src', 'tools.js'), 'utf8');
   assert.match(local, /watermark: args\.watermark === true/);
 });
+
+test('while the site is down, no page or API call reaches the app', async () => {
+  const { DOWN, maintenance } = await load('_maintenance.js');
+  const { onRequest } = await load('_middleware.js');
+  const ask = (path, accept = '*/*', method = 'GET') => new Request('https://audit.invalid' + path, { method, headers: { Accept: accept } });
+  for (const path of ['/', '/about', '/r/abc123', '/l/abc123', '/no/such/page']) {
+    const res = maintenance(ask(path, 'text/html'));
+    assert.equal(res.status, 503);
+    assert.match(await res.text(), /Down for maintenance/);
+  }
+  for (const path of ['/api/upload', '/api/auth/login', '/mcp', '/install.sh']) {
+    const res = maintenance(ask(path, '*/*', 'POST'));
+    assert.equal(res.status, 503);
+    assert.match((await res.json()).error, /down for maintenance/);
+  }
+  assert.equal(maintenance(ask('/rosette.svg')), null);
+
+  let reached = 0;
+  const res = await onRequest({ request: ask('/api/mode'), next: async () => { reached++; return new Response('ok'); } });
+  assert.equal(reached, DOWN ? 0 : 1);
+  assert.equal(res.status, DOWN ? 503 : 200);
+  assert.match(res.headers.get('Cache-Control'), /no-store/);
+});
