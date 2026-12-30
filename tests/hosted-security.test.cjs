@@ -217,6 +217,20 @@ test('revoking an MCP token also revokes its pending upload tickets', async () =
   assert.equal(await mcp.userForToken('Bearer ' + token,env),null);
 });
 
+test('an assistant can still upload after "Sign out everywhere"', async () => {
+  freshDay();
+  const signOutAll = (await load('api/auth/sign-out-everywhere.js')).onRequestPost;
+  const id = Number(db.prepare("INSERT INTO users (username, access_code) VALUES ('uma', 'test') RETURNING id").get().id);
+  const session = 'Bearer ' + await api.signToken({ userId: id, username: 'uma' }, env);
+  assert.equal((await signOutAll(context('/api/auth/sign-out-everywhere', { user: null, headers: { Authorization: session } }))).status, 200);
+  const token = await mcp.createToken(id, env);
+  const out = await rpc(token, 'share_file', { path: '/mnt/data/after.pdf' });
+  const ticket = out.content[0].text.match(/\/api\/mcp\/upload\/([A-Za-z0-9]+)/)[1];
+  const form = new FormData(); form.set('file', new File(['%PDF-1.4'], 'after.pdf'));
+  const res = await mcp.redeemTicket(ticket, context('/api/mcp/upload/' + ticket, { user: null, body: form }));
+  assert.equal(res.status, 200, await res.clone().text());
+});
+
 test('MCP refuses cross-origin calls and oversized bodies', async () => {
   const token = await mcp.createToken(3,env);
   const badOrigin = context('/mcp',{user:null,headers:{Origin:'https://attacker.invalid',Authorization:'Bearer '+token},body:'{}'});
