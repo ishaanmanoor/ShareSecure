@@ -21,7 +21,8 @@ Please don't open a public issue for security problems. Email **ishaanmanoor1@gm
 - Your browser blinds the password before anything is sent. The server keeps a record it can check sign-ins against, but it never sees the password, can't learn it from the record, and can't test guesses against a stolen database without its own secret.
 - Signing in also produces an export key that only your browser has. It locks your account's private key, which the server stores without being able to use.
 - Older accounts send their password one last time when they next sign in, switch over, and the password hash is deleted.
-- Deleting your account takes a fresh proof of the password, made the same way.
+- Deleting your account or changing your password takes a fresh proof of the password, made the same way.
+- Changing your password locks your private key again in your browser, saves it together with the new sign-in record in one step, and ends every other session. Your key itself stays the same, or files already sent to you wouldn't open. So someone who signed in with the old password could have kept a copy of it, and could read files sealed to you if they also get hold of them.
 - New passwords need at least 10 characters and can't be one of the most common ones.
 
 **Uploads and sends that can't be tied to you** (Privacy Pass-style tokens, [`public/blindrsa.js`](../public/blindrsa.js))
@@ -115,7 +116,7 @@ These deter casual copying. The watermark is what makes a leak traceable.
 
 `npm test` includes attacks, each run against the real handlers with a throwaway database:
 
-- **A stolen session** can't take over an older account (switching to the new sign-in needs the password), can't plant keys to receive someone's files (setting keys needs a sign-in from the last 10 minutes), and can't delete the account (that needs a fresh password proof).
+- **A stolen session** can't change the password or take over an older account (both need the current password, and guesses at it are limited), can't plant keys to receive someone's files (setting keys needs a sign-in from the last 10 minutes), and can't delete the account (that needs a fresh password proof).
 - **Replayed or tampered sign-in proofs** are refused, and the password never appears in a request or the database.
 - **Forged, reused or wrong-kind tokens** are refused, and the daily limits hold across tokens and signed-in uploads.
 - **A malicious server** can't tag people with their own token key: the apps only accept the key pinned in their code, checked against the key itself.

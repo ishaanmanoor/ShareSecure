@@ -259,7 +259,9 @@ async function exportWrapKey(exportKey) {
 }
 
 export async function lockPrivateKey(privateKey, exportKey) {
-  const pkcs8 = new Uint8Array(await subtle.exportKey('pkcs8', privateKey));
+  return lockPrivateKeyBytes(new Uint8Array(await subtle.exportKey('pkcs8', privateKey)), exportKey);
+}
+async function lockPrivateKeyBytes(pkcs8, exportKey) {
   return SEALED + toB64url(await lock(await exportWrapKey(exportKey), pkcs8, 'private key v2'));
 }
 
@@ -268,6 +270,15 @@ export async function lockPrivateKey(privateKey, exportKey) {
 export async function unlockPrivateKeyBytes(sealed, exportKey) {
   if (!isSealed(sealed)) throw new Error('Not a locked key');
   return unlock(await exportWrapKey(exportKey), fromB64url(sealed.slice(SEALED.length)), 'private key v2');
+}
+
+// The same key, locked with a new password's export key instead of the old one's.
+export async function relockPrivateKey(sealed, oldExportKey, newExportKey) {
+  const pkcs8 = await unlockPrivateKeyBytes(sealed, oldExportKey);
+  const box = await lockPrivateKeyBytes(pkcs8, newExportKey);
+  // opened once before anything is saved: a box that didn't open would lose every file
+  await unlockPrivateKey(box, newExportKey);
+  return box;
 }
 
 // Gives back a private key that can be used but never read out again.

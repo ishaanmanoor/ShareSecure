@@ -141,8 +141,8 @@ async function step(post, path, body, headers) {
 }
 
 // Makes the account's record: what the server keeps instead of a password.
-// path is /api/auth/register (new account) or /api/auth/upgrade (an older
-// account moving to this sign-in). → { record, exportKey, state }
+// path is /api/auth/register (new account), /api/auth/upgrade (an older
+// account moving to this sign-in) or /api/auth/password (a new password). → { record, exportKey, state }
 async function makeRecord(post, path, username, password, headers) {
   const { r, blinded } = await blind(password);
   const start = await step(post, `${path}/start`, { username, blinded: toB64url(blinded) }, headers);
@@ -235,6 +235,17 @@ export async function signIn(post, username, password, afterKeys) {
   }
   const done = await step(post, '/api/auth/login/finish', proven.proof);
   return { ...done, exportKey: proven.exportKey };
+}
+
+// Changes a signed-in account's password. `relock(oldExportKey, newExportKey)`
+// returns the account's private key box, locked again. Every other session ends.
+// → { token }, this one's new session
+export async function changePassword(post, username, current, next, headers, relock) {
+  const proven = await prove(post, username, current);
+  if (proven.legacy) throw new Error('Sign out, sign in again, then change your password.');
+  const { record, exportKey } = await makeRecord(post, '/api/auth/password', username, next, headers);
+  const private_key_box = await relock(proven.exportKey, exportKey);
+  return step(post, '/api/auth/password/finish', { ...proven.proof, record, private_key_box }, headers);
 }
 
 // fetch → the `post` the functions above want
