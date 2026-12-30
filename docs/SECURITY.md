@@ -119,7 +119,7 @@ These deter casual copying. The watermark is what makes a leak traceable.
 - **A stolen session** can't change the password or take over an older account (both need the current password, and guesses at it are limited), can't plant keys to receive someone's files (setting keys needs a sign-in from the last 10 minutes), and can't delete the account (that needs a fresh password proof).
 - **Replayed or tampered sign-in proofs** are refused, and the password never appears in a request or the database.
 - **Forged, reused or wrong-kind tokens** are refused, and the daily limits hold across tokens and signed-in uploads.
-- **A malicious server** can't tag people with their own token key: the apps only accept the key pinned in their code, checked against the key itself.
+- **A malicious server** can't tag people with their own token key: the apps only accept the keys pinned in their code, checked against the key itself, and only tokens for about today's date.
 - **Without the right key or passcode**, a stored file opens to nothing, and a box moved into another slot or changed in transit fails to open.
 - **A big body from a stranger** is refused before the website reads it, and nobody's is read past the size limit.
 - **Crafted names** can't become HTML or script files, and **crafted paths** can't make the desktop app serve anything outside its own copy of the site.
@@ -152,6 +152,6 @@ The experimental Unigroth zero-knowledge proofs are gone. The verifier spot-chec
 
 ## Setting up the server
 
-`TOKEN_ISSUER_KEY` (an RSA-2048 private key; make one with `npm run token-key`) turns on anonymous tokens. Without it, uploads and sends use the signed-in session instead. OPAQUE's keys come from `ENCRYPTION_KEY`, so they need nothing extra.
+`TOKEN_ISSUER_KEY` (an RSA-2048 private key; make one with `npm run token-key`) turns on anonymous tokens. Without it, uploads and sends use the signed-in session instead. `TOKEN_SEND_KEY`, made the same way, gives send tokens their own key. Set it too: tokens are signed without the server seeing them, so it's the key that keeps one kind from being used as the other. OPAQUE's keys come from `ENCRYPTION_KEY`, so they need nothing extra.
 
 The same information for users is at [/security](https://sharesecure-du8.pages.dev/security) and [/privacy](https://sharesecure-du8.pages.dev/privacy).

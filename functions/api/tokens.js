@@ -1,6 +1,6 @@
 // /api/tokens — anonymous tokens for uploads and sends (see _tokens.js).
-//   GET                         the signing key, and how many you can still get today
-//   POST { kind, blinded }      sign one blinded token, if today's limit allows
+//   GET                            the signing keys, and how many you can still get today
+//   POST { kind, blinded, keyId }  sign one blinded token, if today's limit allows
 // One token per request keeps each request well inside Cloudflare's CPU limit.
 import { getDb, verifyToken, getUserTag, countUploadsToday, ensureFileColumns } from '../_turso.js';
 import { getIssuer, blindSign, issuerAccount, issuedToday, ensureTokenTables, DAILY, today } from '../_tokens.js';
@@ -26,9 +26,11 @@ export async function onRequestGet(context) {
   const { env, request } = context;
   const key = await getIssuer(env);
   if (!key) return Response.json({ available: false });
+  const sendKey = await getIssuer(env, 'send');
   const auth = await verifyToken(request.headers.get('Authorization'), env);
   return Response.json({
     available: true, publicKey: key.publicJwk, keyId: key.keyId, day: today(),
+    ...(sendKey.keyId !== key.keyId ? { sendKey: { publicKey: sendKey.publicJwk, keyId: sendKey.keyId } } : {}),
     ...(auth ? { left: await left(getDb(env), auth, env) } : {}),
   });
 }
@@ -37,13 +39,17 @@ export async function onRequestPost(context) {
   const { env, request } = context;
   const auth = await verifyToken(request.headers.get('Authorization'), env);
   if (!auth) return fail('Sign in first.', 401);
-  const key = await getIssuer(env);
-  if (!key) return fail('Tokens aren’t set up on this server.', 503);
+  const uploadKey = await getIssuer(env);
+  if (!uploadKey) return fail('Tokens aren’t set up on this server.', 503);
 
   const body = await request.json().catch(() => null);
   const kind = body?.kind;
   // only its own names: a plain lookup also finds things like "constructor", which have no limit
   if (typeof kind !== 'string' || !Object.hasOwn(DAILY, kind)) return fail('kind must be upload or send', 400);
+  // Blinded for another key, the signature would be useless, so it isn't counted.
+  // Apps from before send tokens had their own key don't say which one they used.
+  const key = await getIssuer(env, kind);
+  if ((body.keyId ?? uploadKey.keyId) !== key.keyId) return fail('Reload the page or update ShareSecure, then try again.', 409);
   let blinded;
   try { blinded = fromB64url(String(body.blinded || '')); } catch { return fail('Bad token request.', 400); }
 

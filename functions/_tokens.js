@@ -5,7 +5,10 @@
 //
 // The signing key is TOKEN_ISSUER_KEY: an RSA-2048 private key, PKCS#8 in
 // base64 (make one with `npm run token-key`). Without it, uploads and sends
-// just use the signed-in session instead.
+// just use the signed-in session instead. TOKEN_SEND_KEY, made the same way, is
+// a second key for send tokens only. The server never sees what it signs, so
+// the key is what makes a token count as one kind and not the other. Without
+// it, sends use TOKEN_ISSUER_KEY too.
 import { getDb, migrateOnce, getUserTag, sha256 } from './_turso.js';
 import { bytesToInt, intToBytes, powMod, invMod, randomBelow, tokenMessage } from '../public/blindrsa.js';
 import { fromB64url, toB64url } from '../public/sealed.js';
@@ -26,26 +29,26 @@ export const ensureTokenTables = db => migrateOnce('tokens', db, [
 export const issuerAccount = (userId, env) => getUserTag(`issue:${userId}`, env);
 
 // ── the key ──────────────────────────────────────────────────────────────────
-let issuer = null;
+const issuers = {};   // by kind
 
-export async function getIssuer(env) {
+export async function getIssuer(env, kind = 'upload') {
   if (!env.TOKEN_ISSUER_KEY) return null;
-  if (issuer?.from === env.TOKEN_ISSUER_KEY) return issuer;
-  const key = await crypto.subtle.importKey('pkcs8', fromB64url(env.TOKEN_ISSUER_KEY.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')),
+  const from = (kind === 'send' && env.TOKEN_SEND_KEY) || env.TOKEN_ISSUER_KEY;
+  if (issuers[kind]?.from === from) return issuers[kind];
+  const key = await crypto.subtle.importKey('pkcs8', fromB64url(from.trim().replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')),
     { name: 'RSA-PSS', hash: 'SHA-384' }, true, ['sign']);
   const jwk = await crypto.subtle.exportKey('jwk', key);
   const big = k => bytesToInt(fromB64url(jwk[k]));
   const publicJwk = { kty: 'RSA', n: jwk.n, e: jwk.e };
   const n = big('n');
-  issuer = {
-    from: env.TOKEN_ISSUER_KEY,
+  return issuers[kind] = {
+    from,
     n, e: big('e'), p: big('p'), q: big('q'), dp: big('dp'), dq: big('dq'), qi: big('qi'),
     size: Math.ceil(n.toString(16).length / 2),
     publicJwk,
     keyId: toB64url(await crypto.subtle.digest('SHA-256', fromB64url(jwk.n))),
     verifyKey: await crypto.subtle.importKey('jwk', { ...publicJwk, alg: 'PS384' }, { name: 'RSA-PSS', hash: 'SHA-384' }, false, ['verify']),
   };
-  return issuer;
 }
 
 // RSA signature on a blinded message (RFC 9474 BlindSign). The message is
@@ -70,7 +73,7 @@ export function blindSign(key, blindedBytes) {
 export async function readToken(request, env, kind) {
   const header = request.headers.get('X-ShareSecure-Token');
   if (!header) return null;
-  const key = await getIssuer(env);
+  const key = await getIssuer(env, kind);
   if (!key) return null;
   const [k, dayText, nonceText, sigText] = header.split('.');
   const day = Number(dayText);
