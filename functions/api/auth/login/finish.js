@@ -8,6 +8,6 @@ export async function onRequestPost(context) {
   if (!body) return fail('Invalid request body');
   const user = await checkProof(context, body);
   if (user instanceof Response) return user;
-  await forgiveTries(getDb(context.env), await attemptKeys(context.request, user.username, context.env));
+  await forgiveTries(getDb(context.env), await attemptKeys(context.request, user.username, context.env, 'login', user.known));
   return Response.json(await sessionFor(user, context.env));
 }

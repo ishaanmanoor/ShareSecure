@@ -49,6 +49,7 @@ WebCrypto and no dependencies:
 | `opaque.js` | Password sign-in where the server never sees the password (OPAQUE-3DH, RFC 9807). Its export key unlocks the account's private key. Changing the password makes a new record and locks that key again |
 | `blindrsa.js`, `tokens.js` | Anonymous tokens (blind RSA, RFC 9474) and the browser's wallet of them |
 | `kt.js` | The public key log (Merkle tree, like Certificate Transparency) |
+| `known.js` | The value that shows this browser has signed in to an account before, so its sign-in tries are counted apart (localStorage `ss_known`) |
 | `keys.js` | Your keys in this browser (IndexedDB `sharesecure` / store `keys` / key `me`), contacts and their key changes |
 | `filetypes.js` | Which files are accepted, from their bytes |
 | `zip.js` | Minimal ZIP: detect Office files, open bundles, pack folders |

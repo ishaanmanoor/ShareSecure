@@ -99,7 +99,7 @@ Anyone with a link knows its computer's id, so the relay keeps them from crowdin
 - Files that aren't end to end (from older versions, or shared by an assistant through ShareSecure's servers) are still encrypted on the server, each with its own key.
 - The self-hosted server checks file types by their contents. Files an assistant shares through it have author and editing metadata stripped from PDF and Office files before they're locked; files you share from the page are locked in your browser first, so the server can't strip (or read) them.
 - Pages send `noindex`, `no-store` and `frame-ancestors 'none'`; only the about page and the public guides and comparisons (`/about`, `/guides`, `/compare`) can be indexed, and they hold nothing private. There are no analytics.
-- Sessions are signed and expire after 30 days. Sign-in attempts are limited per username and per IP address, and IP addresses are only stored as a keyed hash.
+- Sessions are signed and expire after 30 days. Sign-in attempts are limited per username and per IP address, and IP addresses are only stored as a keyed hash. A browser that has signed in to an account keeps a signed value saying so, and its tries are counted apart, so someone guessing at a username can't keep its owner out there. It can't sign anyone in, and it ends with a password change or a sign-out everywhere.
 
 ## Screenshots: resistant and traceable, not proof
 

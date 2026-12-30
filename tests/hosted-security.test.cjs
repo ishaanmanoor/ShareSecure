@@ -609,6 +609,44 @@ test('attack: a stolen session cannot change the password, or lose the account i
   db.exec('DELETE FROM login_attempts');
 });
 
+test('guessing at a username cannot keep its owner out of a browser they have signed in on', async () => {
+  const opaque = await publicLib('opaque.js');
+  const { post } = await authPost();
+  // each caller has its own address, and sends the value it kept, if any
+  const from = (ip, known) => (url, body, headers) => post(url, url.endsWith('/login/start') && known ? { ...body, known } : body, { ...headers, 'CF-Connecting-IP': ip });
+  const guess = poster => opaque.prove(poster, 'ursula', 'a wrong guess').then(() => 200, err => err.status);
+  const password = 'ursula has a long password';
+  db.exec('DELETE FROM login_attempts');
+  await opaque.register(post, 'ursula', password, newKeys);
+  await opaque.register(post, 'viggo', 'viggo has a long password', newKeys);
+  const { known, token } = await opaque.signIn(from('198.51.100.1'), 'ursula', password);
+  const otherValue = (await opaque.signIn(from('198.51.100.1'), 'viggo', 'viggo has a long password')).known;
+
+  // wrong tries from many addresses use up the shared limit
+  const statuses = [];
+  for (let i = 0; i < 101; i++) statuses.push(await guess(from(`203.0.113.${i}`)));
+  assert.deepEqual([statuses[0], statuses[99], statuses[100]], [401, 401, 429]);
+  // a new browser waits, and so does one with a made-up value or another account's
+  for (const value of [undefined, 'A'.repeat(22) + '.' + '0'.repeat(64), otherValue, { a: 1 }]) {
+    await assert.rejects(opaque.signIn(from('198.51.100.2', value), 'ursula', password), /Too many attempts/);
+  }
+  // the owner's own browser gets in, which doesn't give the guesser new tries
+  const again = await opaque.signIn(from('198.51.100.3', known), 'ursula', password);
+  assert.equal(await guess(from('198.51.100.4')), 429);
+
+  // the value has a limit of its own, whatever address it comes from
+  const own = [];
+  for (let i = 0; i < 11; i++) own.push(await guess(from(`192.0.2.${i}`, known)));
+  assert.deepEqual([own[9], own[10]], [401, 429]);
+  // it signs nobody in, and a password change ends it but works while under attack
+  assert.equal(await api.verifyToken('Bearer ' + known, env), null);
+  const changed = await opaque.changePassword(from('198.51.100.5', again.known), 'ursula', password, 'ursula picked another one', { Authorization: 'Bearer ' + token },
+    (a, b) => sealed.relockPrivateKey(again.privateKeyBox, a, b));
+  await assert.rejects(opaque.signIn(from('198.51.100.6', again.known), 'ursula', 'ursula picked another one'), /Too many attempts/);
+  assert.equal((await opaque.signIn(from('198.51.100.7', changed.known), 'ursula', 'ursula picked another one')).username, 'ursula');
+  db.exec('DELETE FROM login_attempts');
+});
+
 test('OPAQUE: a made-up sign-in state can’t sign in as anyone, or make an account', async () => {
   const opaque = await publicLib('opaque.js');
   const { post } = await authPost();

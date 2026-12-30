@@ -8,7 +8,8 @@ import { toRecipients, REQUEST_MAX_FILES, REQUEST_MAX_DAYS } from './mcp-common.
 import { myKeys, forgetKeys, sealFor, openRow, ownerKeys, myCode, publicKeyFor, trustNewKey, checkLogged } from './keys.js';
 import { refill, anonToken, forgetTokens } from './tokens.js';
 import { loadVault, saveVault } from './vault.js';
-import { prove, postWith, changePassword } from './opaque.js';
+import { prove, changePassword } from './opaque.js';
+import { send, keepKnown } from './known.js';
 import { weakPassword } from './password.js';
 import { confirmAction } from './confirm.js';
 import { mountGradientASCII } from './gradient-ascii.js';
@@ -1137,6 +1138,7 @@ document.getElementById('menu-signout-all').addEventListener('click', async () =
     if (res.status === 401) { logout(); return; }
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.token) throw new Error(data.error);
+    keepKnown(data.username, data.known);
     await newSession(data.token, sure.option, 'Signed out everywhere else');
   } catch (err) {
     showToast(err.message || 'Couldn’t sign out everywhere. Try again.', 'error');
@@ -1722,7 +1724,7 @@ passwordForm.addEventListener('submit', async e => {
     const mine = await fetch('/api/keys', { headers: authHeaders() });
     if (!mine.ok) throw new Error(mine.status === 401 ? 'Your session ended. Sign in again first.' : 'Couldn’t load your key. Try again.');
     const { privateKeyBox } = await mine.json();
-    const { token } = await changePassword(postWith(fetch), tokenUsername(), current, next, authHeaders(),
+    const { token } = await changePassword(send, tokenUsername(), current, next, authHeaders(),
       (oldKey, newKey) => (privateKeyBox ? relockPrivateKey(privateKeyBox, oldKey, newKey) : null));
     closeModal(passwordModal);
     await newSession(token, field('assistants').checked, 'Password changed, and signed out everywhere else');
@@ -1762,7 +1764,7 @@ deleteForm.addEventListener('submit', async e => {
     // never leaves this browser
     let body = { access_code: password };
     if (!selfHostMode) {
-      const proven = await prove(postWith(fetch), tokenUsername(), password).catch(() => null);
+      const proven = await prove(send, tokenUsername(), password).catch(() => null);
       if (!proven) throw new Error('That password isn’t right.');
       if (!proven.legacy) body = proven.proof;
     }
@@ -1783,6 +1785,7 @@ deleteForm.addEventListener('submit', async e => {
         body: JSON.stringify({ deleteToken: f.delete_token || localStorage.getItem('owner_' + f.short_id) }),
       })));
       await forgetKeys();
+      keepKnown(tokenUsername(), null);
     }
     try {
       localStorage.removeItem(historyKey());
