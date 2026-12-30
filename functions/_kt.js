@@ -8,7 +8,7 @@
 // Entries are only ever added. A free Cloudflare request gets about 10 ms of
 // CPU, so proofs hash at most a few blocks of leaves; bigger subtrees come
 // from kt_nodes, worked out once and kept.
-import { getDb, migrateOnce } from './_turso.js';
+import { getDb, migrateOnce, ensureUserColumns } from './_turso.js';
 import { labelFor, leafHash, nodeHash, splitPoint, inclusionProof, consistencyProof, EMPTY_ROOT } from '../public/kt.js';
 
 const DEFAULT_BLOCK = 256;
@@ -62,6 +62,7 @@ export async function append(env, username, kind, publicKey = null) {
 // Accounts that set their key before the log existed go in once, oldest first.
 async function backfill(env) {
   const db = getDb(env);
+  await ensureUserColumns(db);   // before it's marked done: a new database has no accounts table yet
   const claimed = await db.execute({ sql: "INSERT OR IGNORE INTO kt_meta (name, value) VALUES ('backfilled', ?)", args: [nowIso()] });
   if (!claimed.rowsAffected) return;
   const users = (await db.execute({ sql: 'SELECT username, public_key FROM users WHERE public_key IS NOT NULL ORDER BY id', args: [] })).rows;

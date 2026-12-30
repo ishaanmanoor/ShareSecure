@@ -41,6 +41,10 @@ global.fetch = async (url, options) => {
   const stmt = JSON.parse(options.body).requests[0].stmt;
   const failure = sqlFailures.find(f => f.times > 0 && f.match.test(stmt.sql));
   if (failure) { failure.times--; return Response.json({ results: [{ type: 'error', error: { message: 'synthetic outage' } }] }); }
+  return answer(db, stmt);
+};
+// what Turso would say to one statement, from a local database
+function answer(db, stmt) {
   const args = stmt.args.map(a => a.type === 'null' ? null : a.type === 'text' ? a.value : Number(a.value));
   try {
     const query = db.prepare(stmt.sql);
@@ -51,7 +55,7 @@ global.fetch = async (url, options) => {
   } catch (error) {
     return Response.json({ results: [{ type: 'error', error: { message: error.message } }] });
   }
-};
+}
 let api, mcp, agent, agentApi, assistantApi, requestsApi, uploadHandler, sendHandler, inboxHandler, rawHandler, infoHandler, reshareHandler, keysApi, sealed;
 const tokens = {};
 // each test starts with a fresh daily upload limit
@@ -1230,6 +1234,30 @@ test('key log: proofs match a tree built the slow way, for every size and positi
   assert(!(await kt.verifyInclusion(leaves[6], 5, 33, proof, root)));
   assert(!(await kt.verifyInclusion(leaves[5], 5, 33, proof, leaves[0])));
   assert(!(await kt.verifyConsistency(10, leaves[0], 33, root, await kt.consistencyProof(10, 33, range))));
+});
+
+test('a brand new database: the key log, tokens and an upload work without any setup', async () => {
+  // a second copy of the API, which hasn't set up any tables yet
+  const fresh = path.join(temp, 'fresh');
+  for (const part of ['functions', 'public', 'package.json']) fs.cpSync(path.join(temp, part), path.join(fresh, part), { recursive: true });
+  const loadFresh = file => import(pathToFileURL(path.join(fresh, 'functions', file)).href);
+  const empty = new DatabaseSync(':memory:');
+  const before = global.fetch;
+  let calls = 0;
+  global.fetch = async (url, options) => { calls++; return answer(empty, JSON.parse(options.body).requests[0].stmt); };
+  try {
+    const log = await (await loadFresh('api/transparency.js')).onRequestGet(context('/api/transparency', { user: null, method: 'GET' }));
+    assert.equal(log.status, 200); assert.equal((await log.json()).size, 0);
+    empty.exec("INSERT INTO users (id, username, access_code) VALUES (1, 'alice', 'test')");
+    // the first request sets the tables up within the 50 calls Cloudflare allows
+    calls = 0;
+    const info = await (await loadFresh('api/tokens.js')).onRequestGet(context('/api/tokens', { method: 'GET' }));
+    assert.equal(info.status, 200); assert.equal((await info.json()).left.upload, 5);
+    assert(calls < 50, `${calls} database calls`);
+    const form = new FormData(); form.set('file', new File(['first file'], 'first.txt')); form.set('expires_hours', '1');
+    const up = await (await loadFresh('api/upload.js')).onRequestPost(context('/api/upload', { body: form }));
+    assert.equal(up.status, 200, await up.clone().text());
+  } finally { global.fetch = before; empty.close(); }
 });
 
 test('key log: every key the server hands out is in the log, and the stored blocks agree with the slow way', async () => {

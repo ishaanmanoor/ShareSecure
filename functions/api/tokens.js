@@ -2,7 +2,7 @@
 //   GET                         the signing key, and how many you can still get today
 //   POST { kind, blinded }      sign one blinded token, if today's limit allows
 // One token per request keeps each request well inside Cloudflare's CPU limit.
-import { getDb, verifyToken, getUserTag, countUploadsToday } from '../_turso.js';
+import { getDb, verifyToken, getUserTag, countUploadsToday, ensureFileColumns } from '../_turso.js';
 import { getIssuer, blindSign, issuerAccount, issuedToday, ensureTokenTables, DAILY, today } from '../_tokens.js';
 import { fromB64url, toB64url } from '../../public/sealed.js';
 
@@ -11,6 +11,7 @@ const fail = (error, status) => Response.json({ error }, { status });
 // What's left today. Uploads made while signed in count too, so the daily
 // limit is the same however a file is shared.
 async function left(db, auth, env) {
+  await ensureFileColumns(db);
   const account = await issuerAccount(auth.userId, env);
   const uploads = await issuedToday(db, account, 'upload')
     + await countUploadsToday(auth.userId, await getUserTag(auth.userId, env), env);
