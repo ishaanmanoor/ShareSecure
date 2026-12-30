@@ -1,7 +1,7 @@
 // The hosted site's off switch. While DOWN is true every page and API call gets
 // a 503 and no other code runs, so nothing reaches the database. Set it to
 // false and push main to open the site again. Self-hosted copies never use this.
-export const DOWN = true;
+export const DOWN = false;
 
 // The page's own icons still load, so it looks like ShareSecure.
 const ICONS = new Set(['/rosette.svg', '/favicon.ico', '/apple-touch-icon.png']);
