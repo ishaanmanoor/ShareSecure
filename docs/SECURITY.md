@@ -46,7 +46,7 @@ Please don't open a public issue for security problems. Email **ishaanmanoor1@gm
 
 - A file request's link is `/q/<id>#r=<request key>&pk=<your public key>`. What you asked for is sealed with the request key, so the server never reads it, and the uploader's browser seals each file's key to the public key in the link, not one the server hands out, so a compromised server can't swap in its own.
 - What arrives waits in your inbox like any file sent to you, sealed end to end: the server never sees the file, its name or the uploader's note. Uploaders don't need an account and aren't identified.
-- A request takes at most 20 files and lasts at most 30 days, and the inbox cap (20 waiting) applies, so a leaked request link can't fill your account.
+- A request takes at most 20 files and lasts at most 30 days, and the inbox cap (20 waiting) applies, so a leaked request link can't fill your account. An account can have 40 files from its requests stored at once, accepted ones included.
 
 **Links that work once**
 

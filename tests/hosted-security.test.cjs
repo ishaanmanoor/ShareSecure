@@ -1492,3 +1492,34 @@ test('while the site is down, no page or API call reaches the app', async () => 
   assert.equal(res.status, DOWN ? 503 : 200);
   assert.match(res.headers.get('Cache-Control'), /no-store/);
 });
+
+test('file requests: accepting files as they come can\'t store more than 40 of them', async () => {
+  db.exec("DELETE FROM files WHERE via_request IS NOT NULL OR inbox_status = 'pending'");
+  db.exec('DELETE FROM file_requests');
+  const links = [];
+  for (let i = 0; i < 3; i++) {
+    const key = sealed.newFileKey();
+    const { id } = await (await requestCall([], { user: 'alice', method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label: await sealed.lockText(key, 'Files', 'request'), owner_box: await sealed.sealKey(keyPairs.alice.publicKey, key), max_files: 20, hours: 24 }) })).json();
+    links.push(`https://sharesecure.test/q/${id}#r=${sealed.toB64url(key)}&pk=${keyPairs.alice.publicKey}`);
+  }
+  const accept = id => inboxHandler(context('/api/inbox/' + id, { user: 'alice', params: { shortId: id }, headers: { 'Content-Type': 'application/json' }, body: '{"action":"accept"}' }));
+  let last;
+  for (let i = 0; i < 40; i++) {
+    const sent = await sendThroughRequest(links[Math.floor(i / 20)], 'file ' + i);
+    assert.equal(sent.status, 200, `file ${i + 1}`);
+    last = (await sent.json()).id;
+    assert.equal((await accept(last)).status, 200);
+  }
+  const stored = () => db.prepare('SELECT COUNT(*) AS n FROM files WHERE via_request IS NOT NULL').get().n;
+  // even several at once, and the refused ones give their place back
+  const extra = await Promise.all([1, 2, 3].map(n => sendThroughRequest(links[2], 'extra ' + n)));
+  assert.deepEqual(extra.map(r => r.status), [429, 429, 429]);
+  assert.match((await extra[0].json()).error, /no room/);
+  assert.equal(stored(), 40);
+  assert.equal((await (await requestCall([/\/q\/(\w+)#/.exec(links[2])[1]])).json()).remaining, 20);
+  // deleting one makes room for one
+  db.prepare('DELETE FROM files WHERE short_id = ?').run(last);
+  assert.equal((await sendThroughRequest(links[2], 'fits')).status, 200);
+  assert.equal((await sendThroughRequest(links[2], 'too many')).status, 429);
+});

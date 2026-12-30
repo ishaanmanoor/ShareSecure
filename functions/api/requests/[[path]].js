@@ -4,7 +4,7 @@
 //   DELETE /api/requests/:id          close one; files already received stay
 //   GET    /api/requests/:id          what the upload page shows    (anyone with the link)
 //   POST   /api/requests/:id/upload   one sealed file (multipart: file, meta, inbox_key, note?)
-import { verifyToken } from '../../_turso.js';
+import { verifyToken, purgeExpired } from '../../_turso.js';
 import { openRequest, listRequests, closeRequest, requestInfo, receive } from '../../_requests.js';
 import { overPublicLimit } from '../../_auth.js';
 
@@ -32,6 +32,7 @@ export async function onRequest(context) {
       if (origin && origin !== new URL(request.url).origin) return fail('Origin not allowed', 403);
       let form;
       try { form = await request.formData(); } catch { return fail('Send the file as multipart form data.', 400); }
+      purgeExpired(env, context);
       const out = await receive(id, form, env);
       return out.error ? fail(out.error, out.status) : Response.json(out);
     }

@@ -14,6 +14,7 @@ export const MAX_OPEN = 10;            // open requests per account
 const MAX_HOURS = REQUEST_MAX_DAYS * 24;
 const MAX_FILE_HOURS = 240;            // what's received lasts at most 10 days, like any link
 const MAX_WAITING = 20;                // same cap as /api/send: requests waiting in one inbox
+export const MAX_STORED = 40;          // files from requests one account can have stored, waiting or accepted
 
 const nowIso = () => new Date().toISOString();
 const clamp = (v, lo, hi, dflt) => Math.min(Math.max(Number(v) || dflt, lo), hi);
@@ -174,16 +175,21 @@ export async function receive(id, form, env) {
     throw err;
   }
 
-  // the same cap as people sending files: an inbox can't be flooded
-  const waiting = (await db.execute({
-    sql: `SELECT COUNT(*) AS n FROM files WHERE recipient_user_tag = ? AND inbox_status = 'pending'
+  // Waiting files have the same cap as people sending files, so an inbox can't
+  // be flooded. Stored ones are capped too, or accepting each file as it came
+  // would get around the daily upload limit. Counted with this one in, so
+  // several at once can't all slip under.
+  const count = (await db.execute({
+    sql: `SELECT SUM(inbox_status = 'pending') AS waiting, SUM(via_request IS NOT NULL) AS stored
+          FROM files WHERE recipient_user_tag = ?
             AND (expires_at IS NULL OR expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`,
     args: [ownerTag]
   })).rows[0];
-  if (Number(waiting?.n) > MAX_WAITING) {
+  const full = Number(count.stored) > MAX_STORED;
+  if (full || Number(count.waiting) > MAX_WAITING) {
     await db.execute({ sql: 'DELETE FROM files WHERE short_id = ?', args: [shortId] });
     await giveBack();
-    return { error: 'Their inbox is full right now. Try again later.', status: 429 };
+    return { error: full ? 'They have no room for more files right now. Ask them to delete some, then try again.' : 'Their inbox is full right now. Try again later.', status: 429 };
   }
   return { received: true, id: shortId };
 }
