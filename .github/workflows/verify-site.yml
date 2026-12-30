@@ -15,13 +15,19 @@ on:
 permissions:
   contents: read
 
+# A newer push replaces a check still running for an older one, which would
+# otherwise wait for code the site no longer serves, and fail.
+concurrency:
+  group: verify-site
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
