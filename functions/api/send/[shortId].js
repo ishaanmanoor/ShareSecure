@@ -15,6 +15,7 @@ import {
   signInRequired, branchFrom, randomId, LINK_ID_LENGTH, hmacHex, tokensMatch, findLiveFile, findUser
 } from '../../_turso.js';
 import { spendToken } from '../../_tokens.js';
+import { readJson } from '../../_auth.js';
 import { isSealed } from '../../../public/sealed.js';
 
 const MAX_WAITING = 20;          // requests anyone can have waiting at once
@@ -26,8 +27,8 @@ const fail = (error, status) => Response.json({ error }, { status });
 export async function onRequestPost(context) {
   const { params, env, request } = context;
 
-  let body;
-  try { body = await request.json(); } catch { return fail('Invalid body', 400); }
+  const body = await readJson(request);
+  if (!body) return fail('Invalid body', 400);
   const username = String(body.targetUsername || '').trim().replace(/^@/, '');
   if (!username) return fail('targetUsername required', 400);
 

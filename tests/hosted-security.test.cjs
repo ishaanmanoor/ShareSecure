@@ -308,6 +308,35 @@ test('endpoints anyone can call have a limit per address', async () => {
   assert.equal(info.status, 200);
 });
 
+test('attack: a stranger’s big body is refused before it’s read, and nobody’s is read past the limit', async () => {
+  freshDay();
+  // a body that counts how much of it was read; no Content-Length, like a chunked upload
+  const big = (url, { bytes = 40 * 1024 * 1024, headers = {}, params = {} } = {}) => {
+    const body = { read: 0 };
+    const stream = new ReadableStream({ pull(c) { if (body.read >= bytes) return c.close(); body.read += 65536; c.enqueue(new Uint8Array(65536).fill(32)); } }, { highWaterMark: 0 });
+    const request = new Request('https://sharesecure.test' + url, { method: 'POST', duplex: 'half', body: stream, headers: { 'Content-Type': 'multipart/form-data; boundary=x', ...headers } });
+    return { body, ctx: { env, request, params, waitUntil: p => p.catch(() => {}) } };
+  };
+  const refused = async (handler, { body, ctx }, status, most) => {
+    const res = await handler(ctx);
+    assert.equal(res.status, status, await res.clone().text());
+    assert(body.read <= most, `read ${body.read} bytes`);
+  };
+  const signedIn = { Authorization: 'Bearer ' + tokens.alice };
+  await refused(uploadHandler, big('/api/upload'), 401, 0);
+  await refused(uploadHandler, big('/api/upload', { headers: { 'X-ShareSecure-Token': 'upload.1.x.y' } }), 401, 0);
+  await refused(uploadHandler, big('/api/upload', { headers: { ...signedIn, 'Content-Length': '99999999' } }), 413, 0);
+  await refused(uploadHandler, big('/api/upload', { headers: signedIn }), 413, 11 * 1024 * 1024);
+  await refused(requestsApi, big('/api/requests/nosuchrequest/upload', { params: { path: ['nosuchrequest', 'upload'] } }), 404, 0);
+  const share = await upload('notes.txt', 'Body limits');
+  db.prepare('UPDATE files SET allow_annotations = 1 WHERE short_id = ?').run(share.shortId);
+  const annotations = (await load('api/annotations/[shortId].js')).onRequestPost;
+  await refused(annotations, big('/api/annotations/x', { params: { shortId: share.shortId } }), 403, 0);
+  await refused(annotations, big('/api/annotations/x', { params: { shortId: share.shortId }, headers: { 'X-Delete-Token': share.deleteToken } }), 413, 2.2 * 1024 * 1024);
+  await refused((await load('api/delete/[shortId].js')).onRequestPost, big('/api/delete/x', { params: { shortId: share.shortId } }), 403, 256 * 1024);
+  await refused((await load('api/auth/login/start.js')).onRequestPost, big('/api/auth/login/start'), 400, 256 * 1024);
+});
+
 test('ids are evenly spread over all 62 letters and digits', () => {
   const seen = new Map();
   for (let i = 0; i < 2000; i++) for (const ch of api.randomId(31)) seen.set(ch, (seen.get(ch) || 0) + 1);

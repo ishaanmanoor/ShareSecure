@@ -3,9 +3,12 @@
 // the link's delete key. Deleting the original removes every link to the file;
 // deleting any other link removes it and the links shared on from it.
 import { getDb, verifyToken, getUserTag, deleteBranch, tokensMatch } from '../../_turso.js';
+import { overPublicLimit, readJson } from '../../_auth.js';
 
 export async function onRequestPost(context) {
   const { params, env, request } = context;
+  const limited = await overPublicLimit(context, 'delete');
+  if (limited) return limited;
   const db = getDb(env);
 
   const file = (await db.execute({
@@ -22,7 +25,7 @@ export async function onRequestPost(context) {
 
   // or whoever holds the delete key
   if (!isOwner) {
-    const { deleteToken } = await request.json().catch(() => ({}));
+    const { deleteToken } = (await readJson(request)) || {};
     if (!(await tokensMatch(deleteToken, file.delete_token))) {
       return Response.json({ error: 'Unauthorized' }, { status: 403 });
     }
