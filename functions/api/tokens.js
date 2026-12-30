@@ -39,9 +39,10 @@ export async function onRequestPost(context) {
   const key = await getIssuer(env);
   if (!key) return fail('Tokens aren’t set up on this server.', 503);
 
-  const body = await request.json().catch(() => ({}));
-  const kind = body.kind;
-  if (!DAILY[kind]) return fail('kind must be upload or send', 400);
+  const body = await request.json().catch(() => null);
+  const kind = body?.kind;
+  // only its own names: a plain lookup also finds things like "constructor", which have no limit
+  if (typeof kind !== 'string' || !Object.hasOwn(DAILY, kind)) return fail('kind must be upload or send', 400);
   let blinded;
   try { blinded = fromB64url(String(body.blinded || '')); } catch { return fail('Bad token request.', 400); }
 
