@@ -235,6 +235,30 @@ test('an assistant can still upload after "Sign out everywhere"', async () => {
   assert.equal(res.status, 200, await res.clone().text());
 });
 
+test('an assistant’s token shows the day it was last used, and ends after 90 days without use', async () => {
+  const day = back => new Date(Date.now() - back * 86400000).toISOString();
+  const id = Number(db.prepare("INSERT INTO users (username, access_code) VALUES ('ida', 'test') RETURNING id").get().id);
+  const token = await mcp.createToken(id, env);
+  assert.equal((await mcp.tokenStatus(id, env)).lastUsed, null);
+  assert.equal((await mcp.userForToken('Bearer ' + token, env)).username, 'ida');
+  assert.equal((await mcp.tokenStatus(id, env)).lastUsed, day(0).slice(0, 10));
+  // time passes
+  const realNow = Date.now;
+  const later = async (days, check) => { Date.now = () => realNow() + days * 86400000; try { await check(); } finally { Date.now = realNow; } };
+  await later(89, async () => assert.equal((await mcp.userForToken('Bearer ' + token, env)).username, 'ida'));
+  // that use counts, so it lasts another 90 days from then
+  await later(178, async () => assert.equal((await mcp.tokenStatus(id, env)).hasToken, true));
+  await later(181, async () => {
+    assert.equal((await mcp.tokenStatus(id, env)).hasToken, false);
+    assert.equal(await mcp.userForToken('Bearer ' + token, env), null);
+  });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM api_tokens WHERE user_id = ?').get(id).n, 0);
+  // one made long before uses were written down isn't cut off by surprise
+  const old = await mcp.createToken(id, env);
+  db.prepare("UPDATE api_tokens SET created_at = '2026-01-01T00:00:00.000Z', last_used = NULL WHERE user_id = ?").run(id);
+  assert.equal((await mcp.userForToken('Bearer ' + old, env)).username, 'ida');
+});
+
 test('MCP refuses cross-origin calls and oversized bodies', async () => {
   const token = await mcp.createToken(3,env);
   const badOrigin = context('/mcp',{user:null,headers:{Origin:'https://attacker.invalid',Authorization:'Bearer '+token},body:'{}'});

@@ -1115,7 +1115,8 @@ document.getElementById('menu-signout-all').addEventListener('click', async () =
   closeMenu(false);
   const sure = await confirmAction({
     title: 'Sign out everywhere?',
-    text: 'Every other browser, desktop app and device signed in to this account is signed out. This one stays signed in. Assistants stay connected: turn them off in Connect an AI assistant.',
+    text: 'Every other browser, desktop app and device signed in to this account is signed out. This one stays signed in.',
+    option: 'Disconnect AI assistants too',
     confirm: 'Sign out everywhere',
   });
   if (!sure) return;
@@ -1126,7 +1127,11 @@ document.getElementById('menu-signout-all').addEventListener('click', async () =
     if (!res.ok || !data.token) throw new Error(data.error);
     userToken = data.token;
     sessionStorage.setItem('user_token', data.token);
-    showToast('Signed out everywhere else.', 'success');
+    if (sure.option) {
+      const off = await fetch('/api/auth/mcp-token', { method: 'DELETE', headers: authHeaders() }).catch(() => null);
+      if (!off?.ok) throw new Error('Signed out everywhere else, but your assistants are still connected. Turn them off in Connect an AI assistant.');
+    }
+    showToast(sure.option ? 'Signed out everywhere else, and assistants disconnected.' : 'Signed out everywhere else.', 'success');
   } catch (err) {
     showToast(err.message || 'Couldn’t sign out everywhere. Try again.', 'error');
   }
@@ -1182,7 +1187,10 @@ function renderMcp(state, token) {
   document.getElementById('mcp-on').classList.toggle('hidden', !(state.hasToken || token));
   document.getElementById('mcp-status').textContent = token
     ? 'Your assistant can now share files for you once it’s set up below.'
-    : `Connected${state.createdAt ? ` since ${new Date(state.createdAt).toLocaleDateString()}` : ''}. Replace the token if you’ve lost it, or turn this off to disconnect every assistant.`;
+    : `Connected${state.createdAt ? ` since ${new Date(state.createdAt).toLocaleDateString()}` : ''}. ${
+      // a day, not a moment: shown as it is, not moved to this time zone
+      state.lastUsed ? `Last used ${new Date(state.lastUsed).toLocaleDateString(undefined, { timeZone: 'UTC' })}.` : 'No use recorded yet.'
+    } It ends by itself after ${state.idleDays || 90} days without use. Replace the token if you’ve lost it, or turn this off to disconnect every assistant.`;
   document.getElementById('mcp-setup').classList.toggle('hidden', !token);
   if (!token) return;
   document.getElementById('mcp-token').textContent = token;
