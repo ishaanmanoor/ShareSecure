@@ -1,6 +1,6 @@
 import {
   newFileKey, lockFile, lockMeta, lockText, unlockText, linkWithKey, keyFromLink, sealKey, openKey, toB64url, fromB64url,
-  newPasscodeSalt, passcodeKey, sealText, openText
+  newPasscodeSalt, passcodeKey, sealText, openText, relockPrivateKey
 } from './sealed.js';
 import { detectType, nameFor, canView, kindName, NOT_UTF8, TYPES_ERROR, ENCODING_ERROR } from './filetypes.js';
 import { makeZip, safeEntryName } from './zip.js';
@@ -8,7 +8,8 @@ import { toRecipients, REQUEST_MAX_FILES, REQUEST_MAX_DAYS } from './mcp-common.
 import { myKeys, forgetKeys, sealFor, openRow, ownerKeys, myCode, publicKeyFor, trustNewKey, checkLogged } from './keys.js';
 import { refill, anonToken, forgetTokens } from './tokens.js';
 import { loadVault, saveVault } from './vault.js';
-import { prove, postWith } from './opaque.js';
+import { prove, postWith, changePassword } from './opaque.js';
+import { weakPassword } from './password.js';
 import { confirmAction } from './confirm.js';
 import { mountGradientASCII } from './gradient-ascii.js';
 import { syncBrackets, bracketsWanted, setBracketsWanted } from './brackets.js';
@@ -1109,6 +1110,17 @@ document.getElementById('logout-btn').addEventListener('click', async () => {
   logout();
 });
 
+// This browser's new session, after the others were ended. Assistants have
+// their own token, so they're disconnected separately, if that was chosen.
+async function newSession(token, assistantsToo, done) {
+  userToken = token;
+  sessionStorage.setItem('user_token', token);
+  if (!assistantsToo) return showToast(`${done}.`, 'success');
+  const off = await fetch('/api/auth/mcp-token', { method: 'DELETE', headers: authHeaders() }).catch(() => null);
+  if (off?.ok) showToast(`${done}, and assistants disconnected.`, 'success');
+  else showToast(`${done}, but your assistants are still connected. Turn them off in Connect an AI assistant.`, 'error', 8000);
+}
+
 // Every other browser, app and device signed in to this account is signed
 // out; this one gets a new session and stays in.
 document.getElementById('menu-signout-all').addEventListener('click', async () => {
@@ -1125,13 +1137,7 @@ document.getElementById('menu-signout-all').addEventListener('click', async () =
     if (res.status === 401) { logout(); return; }
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.token) throw new Error(data.error);
-    userToken = data.token;
-    sessionStorage.setItem('user_token', data.token);
-    if (sure.option) {
-      const off = await fetch('/api/auth/mcp-token', { method: 'DELETE', headers: authHeaders() }).catch(() => null);
-      if (!off?.ok) throw new Error('Signed out everywhere else, but your assistants are still connected. Turn them off in Connect an AI assistant.');
-    }
-    showToast(sure.option ? 'Signed out everywhere else, and assistants disconnected.' : 'Signed out everywhere else.', 'success');
+    await newSession(data.token, sure.option, 'Signed out everywhere else');
   } catch (err) {
     showToast(err.message || 'Couldn’t sign out everywhere. Try again.', 'error');
   }
@@ -1681,6 +1687,54 @@ async function checkBurned() {
 }
 document.getElementById('passcode-input')?.addEventListener('input', updateAdvancedState);
 
+// ── change password (the website only) ───────────────────────────────────────
+// Neither password leaves this browser: the current one is proven the same way
+// as signing in, and the private key is locked again here (opaque.js).
+const passwordModal = document.getElementById('password-modal');
+const passwordForm = document.getElementById('password-form');
+const passwordError = document.getElementById('password-error');
+
+document.getElementById('menu-password').addEventListener('click', () => {
+  passwordForm.reset();
+  passwordError.textContent = '';
+  document.getElementById('password-user').value = tokenUsername();   // for password managers
+  openModal(passwordModal);
+  document.getElementById('password-current').focus();
+});
+
+passwordForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const field = name => document.getElementById(`password-${name}`);
+  const current = field('current').value, next = field('new').value;
+  const stop = (message, name) => { passwordError.textContent = message; field(name).focus(); };
+  if (!current) return stop('Enter your current password.', 'current');
+  if (next.length < 10) return stop('Use at least 10 characters for your new password.', 'new');
+  const weak = weakPassword(next, tokenUsername());
+  if (weak) return stop(weak, 'new');
+  if (next === current) return stop('That’s the password you have now. Pick a new one.', 'new');
+  if (next !== field('again').value) return stop('The new passwords don’t match.', 'again');
+
+  const btn = field('save');
+  btn.disabled = true;
+  btn.textContent = 'Changing…';
+  passwordError.textContent = '';
+  try {
+    const mine = await fetch('/api/keys', { headers: authHeaders() });
+    if (!mine.ok) throw new Error(mine.status === 401 ? 'Your session ended. Sign in again first.' : 'Couldn’t load your key. Try again.');
+    const { privateKeyBox } = await mine.json();
+    const { token } = await changePassword(postWith(fetch), tokenUsername(), current, next, authHeaders(),
+      (oldKey, newKey) => (privateKeyBox ? relockPrivateKey(privateKeyBox, oldKey, newKey) : null));
+    closeModal(passwordModal);
+    await newSession(token, field('assistants').checked, 'Password changed, and signed out everywhere else');
+    passwordForm.reset();
+  } catch (err) {
+    passwordError.textContent = err.message === 'Wrong username or password.' || err.status === 403 ? 'Your current password isn’t right.' : err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Change password';
+  }
+});
+
 // ── delete account ────────────────────────────────────────────────────────────
 const deleteModal = document.getElementById('delete-modal');
 const deleteForm = document.getElementById('delete-form');
@@ -1783,6 +1837,7 @@ function initAuth() {
     document.getElementById('burn-wrap')?.classList.remove('hidden');
     document.getElementById('menu-code')?.classList.remove('hidden');
     document.getElementById('menu-signout-all')?.classList.remove('hidden');
+    document.getElementById('menu-password')?.classList.remove('hidden');
     syncPasscodeField();
     // tokens are picked up a little after the page opens, not when they're used
     setTimeout(() => refill(username, authHeaders()), 4000 + Math.random() * 8000);

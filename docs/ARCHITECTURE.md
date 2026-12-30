@@ -46,7 +46,7 @@ WebCrypto and no dependencies:
 | Module | What it is |
 |---|---|
 | `sealed.js` | End-to-end encryption: file keys, padding, `lockFile`/`unlockFile`, `lockMeta`, sealing keys to public keys (ECDH P-256), passcodes, links (`linkWithKey`, `readLink`) |
-| `opaque.js` | Password sign-in where the server never sees the password (OPAQUE-3DH, RFC 9807). Its export key unlocks the account's private key |
+| `opaque.js` | Password sign-in where the server never sees the password (OPAQUE-3DH, RFC 9807). Its export key unlocks the account's private key. Changing the password makes a new record and locks that key again |
 | `blindrsa.js`, `tokens.js` | Anonymous tokens (blind RSA, RFC 9474) and the browser's wallet of them |
 | `kt.js` | The public key log (Merkle tree, like Certificate Transparency) |
 | `keys.js` | Your keys in this browser (IndexedDB `sharesecure` / store `keys` / key `me`), contacts and their key changes |

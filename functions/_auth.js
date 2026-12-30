@@ -162,7 +162,7 @@ export async function loginStart(context, body) {
   const tries = await attemptKeys(request, username, env);
   if (await tooManyTries(db, tries, context)) return fail('Too many attempts. Try again in a few minutes.', 429);
 
-  const user = await findUser(db, username, 'id, username, access_code, opaque_record');
+  const user = await findUser(db, username, 'id, username, access_code, opaque_record, session_epoch');
   if (!user) return fail('Wrong username or password.', 401);
   if (!user.opaque_record) return Response.json({ legacy: true });
 
@@ -199,7 +199,7 @@ export async function loginStart(context, body) {
   } catch { return fail('That sign-in request is malformed.'); }
 
   const state = await encryptStr(JSON.stringify({
-    uid: user.id, mac: toB64url(schedule.clientMac), exp: Date.now() + LOGIN_TTL_MS,
+    uid: user.id, ep: Number(user.session_epoch) || 0, mac: toB64url(schedule.clientMac), exp: Date.now() + LOGIN_TTL_MS,
   }), null, env, 'opaque-login');
   return Response.json({
     credential_response: toB64url(credentialResponse),
@@ -232,7 +232,11 @@ export async function checkProof(context, body) {
 
   await ensureUserColumns(db);
   const user = (await db.execute({ sql: 'SELECT id, username, public_key, private_key_box, session_epoch FROM users WHERE id = ?', args: [state.uid] })).rows[0];
-  return user || fail('Wrong username or password.', 401);
+  if (!user) return fail('Wrong username or password.', 401);
+  // begun before the password changed, or before signing out everywhere: it
+  // must not end in a session that outlives either
+  if (state.ep !== (Number(user.session_epoch) || 0)) return fail('That sign-in has expired. Try again.', 401);
+  return user;
 }
 
 // A signed-in session for the account, with what the browser needs to unlock

@@ -508,6 +508,8 @@ async function authPost() {
     '/api/auth/login': (await load('api/auth/login.js')).onRequestPost,
     '/api/auth/upgrade/start': (await load('api/auth/upgrade/start.js')).onRequestPost,
     '/api/auth/upgrade/finish': (await load('api/auth/upgrade/finish.js')).onRequestPost,
+    '/api/auth/password/start': (await load('api/auth/password/start.js')).onRequestPost,
+    '/api/auth/password/finish': (await load('api/auth/password/finish.js')).onRequestPost,
     '/api/auth/delete-account': (await load('api/auth/delete-account.js')).onRequestPost,
   };
   const seen = [];   // every request body, to check the password never goes out
@@ -551,6 +553,60 @@ test('OPAQUE: new accounts sign in without the password ever reaching the server
   assert.equal((await post('/api/auth/login/finish', { ...other.proof, client_mac: sealed.toB64url(sealed.newFileKey()) })).status, 401);
   // a name that's taken can't be registered again, in any capitalisation
   await assert.rejects(opaque.register(post, 'CAROL', 'another password'), /already exists/);
+});
+
+test('changing the password: the old one stops working everywhere, and the private key still opens', async () => {
+  const opaque = await publicLib('opaque.js');
+  const { post, seen } = await authPost();
+  const old = 'the first long password', next = 'the second long password';
+  await opaque.register(post, 'pia', old, newKeys);
+  const here = await opaque.signIn(post, 'pia', old), phone = await opaque.signIn(post, 'pia', old);
+  const auth = { Authorization: 'Bearer ' + here.token };
+  const publicKey = () => db.prepare("SELECT public_key FROM users WHERE username = 'pia'").get().public_key;
+  const box = here.privateKeyBox, before = publicKey();
+  const file = sealed.newFileKey(), sentToPia = await sealed.sealKey(before, file);
+  // someone who knows the old password has a sign-in half done
+  const halfDone = await opaque.prove(post, 'pia', old);
+
+  const { token } = await opaque.changePassword(post, 'pia', old, next, auth, (a, b) => sealed.relockPrivateKey(box, a, b));
+  assert.equal((await api.verifyToken('Bearer ' + token, env)).username, 'pia');
+  for (const s of [here, phone]) assert.equal(await api.verifyToken('Bearer ' + s.token, env), null);
+  assert.equal((await post('/api/auth/login/finish', halfDone.proof)).status, 401);
+  await assert.rejects(opaque.signIn(post, 'pia', old), /Wrong username or password/);
+
+  // the new one signs in, and opens what was sent before the change
+  const after = await opaque.signIn(post, 'pia', next);
+  assert.equal(publicKey(), before);
+  assert.deepEqual(await sealed.openKey(await sealed.unlockPrivateKey(after.privateKeyBox, after.exportKey), sentToPia), file);
+  assert(!seen.some(body => body.includes(old) || body.includes(next)));
+});
+
+test('attack: a stolen session cannot change the password, or lose the account its key', async () => {
+  const opaque = await publicLib('opaque.js');
+  const { post } = await authPost();
+  const password = 'only tamsin knows this';
+  for (const name of ['tamsin', 'otto']) await opaque.register(post, name, name === 'tamsin' ? password : 'otto has another one', newKeys);
+  const session = await opaque.signIn(post, 'tamsin', password);
+  const auth = { Authorization: 'Bearer ' + session.token };
+  const saved = () => JSON.stringify(db.prepare("SELECT opaque_record, private_key_box, session_epoch FROM users WHERE username = 'tamsin'").get());
+  const before = saved();
+  const relock = (a, b) => sealed.relockPrivateKey(session.privateKeyBox, a, b);
+  await assert.rejects(opaque.changePassword(post, 'tamsin', 'a wrong guess', 'attacker password', auth, relock), /Wrong username or password/);
+  // with a proof for another account, no proof, or without the key locked again
+  const made = await opaque.prove(post, 'otto', 'otto has another one');
+  const record = { client_public_key: keyPairs.bob.publicKey, masking_key: sealed.toB64url(sealed.newFileKey()), envelope: sealed.toB64url(new Uint8Array(64)) };
+  const finish = body => post('/api/auth/password/finish', { record, private_key_box: session.privateKeyBox, ...body }, auth);
+  assert.equal((await finish(made.proof)).status, 403);
+  assert.equal((await finish({})).status, 403);
+  assert.equal((await finish({ ...(await opaque.prove(post, 'tamsin', password)).proof, private_key_box: null })).status, 409);
+  assert.equal((await post('/api/auth/password/finish', { ...(await opaque.prove(post, 'tamsin', password)).proof, record, private_key_box: session.privateKeyBox })).status, 401);
+  assert.equal(saved(), before);
+  // it can't be used to test guesses without a limit either
+  const statuses = [];
+  for (let i = 0; i < 12; i++) statuses.push((await post('/api/auth/password/start', { blinded: keyPairs.bob.publicKey }, auth)).status);
+  assert.equal(statuses.at(-1), 429);
+  assert.equal((await post('/api/auth/upgrade/start', { blinded: keyPairs.bob.publicKey }, auth)).status, 409);
+  db.exec('DELETE FROM login_attempts');
 });
 
 test('OPAQUE: a made-up sign-in state can’t sign in as anyone, or make an account', async () => {
