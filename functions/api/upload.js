@@ -11,9 +11,9 @@
 //                           server knows a real account sent it, not which one
 import {
   getDb, purgeExpired, verifyToken, encryptField, encryptStr, getUserTag,
-  countUploadsToday, ensureFileColumns, randomId, LINK_ID_LENGTH, bufToB64
+  countUploadsToday, ensureFileColumns, randomId, LINK_ID_LENGTH, bufToB64, readUpload
 } from '../_turso.js';
-import { spendToken, issuerAccount, issuedToday, DAILY } from '../_tokens.js';
+import { readToken, spendToken, issuerAccount, issuedToday, DAILY } from '../_tokens.js';
 import { detectType, nameFor, canView, NOT_UTF8, TYPES_ERROR, ENCODING_ERROR } from '../../public/filetypes.js';
 import { isSealed, MAX_FILE, MAX_SEALED_FILE, BOX_OVERHEAD } from '../../public/sealed.js';
 
@@ -30,21 +30,29 @@ export async function onRequestPost(context) {
     return Response.json({ error: 'Encrypted uploads are unavailable until the server encryption key is configured.' }, { status: 503 });
   }
 
+  // who's asking comes first, so a stranger can't make the server read a big body
+  const signIn = () => Response.json({ error: 'Sign in to share files.' }, { status: 401 });
+  const token = await readToken(request, env, 'upload');
+  let auth = token ? null : await verifyToken(request.headers.get('Authorization'), env);
+  if (!token && !auth) return signIn();
+
+  const tooLarge = () => Response.json({ error: 'File too large. Max 10MB.' }, { status: 413 });
   let form;
-  try { form = await request.formData(); } catch {
+  try { form = await readUpload(request, MAX_SEALED_FILE); } catch {
     return Response.json({ error: 'Invalid form data' }, { status: 400 });
   }
+  if (!form) return tooLarge();
   const file = form.get('file');
   if (!file || typeof file === 'string') return Response.json({ error: 'No file provided' }, { status: 400 });
 
   const e2e = form.get('e2e') === '1';
-  if (file.size > (e2e ? MAX_SEALED_FILE : MAX_FILE)) return Response.json({ error: 'File too large. Max 10MB.' }, { status: 413 });
+  if (file.size > (e2e ? MAX_SEALED_FILE : MAX_FILE)) return tooLarge();
 
   // an anonymous token (end to end only), or a signed-in account. A token wins
   // when both come: the sign-in alongside it would tag the row to the account
-  const anonymous = e2e && request.headers.has('X-ShareSecure-Token') && await spendToken(request, env, 'upload');
-  const auth = anonymous ? null : await verifyToken(request.headers.get('Authorization'), env);
-  if (!auth && !anonymous) return Response.json({ error: 'Sign in to share files.' }, { status: 401 });
+  const anonymous = e2e && Boolean(token) && await spendToken(request, env, 'upload');
+  if (!anonymous) auth ||= await verifyToken(request.headers.get('Authorization'), env);
+  if (!auth && !anonymous) return signIn();
 
   const buffer = await file.arrayBuffer();
   const shortId = randomId(LINK_ID_LENGTH);

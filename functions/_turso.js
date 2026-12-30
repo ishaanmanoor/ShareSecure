@@ -184,6 +184,36 @@ export async function findUser(db, username, columns = 'id') {
 
 // ── small helpers ────────────────────────────────────────────────────────────
 
+// Reads a body, giving up (null) once it passes max bytes.
+export async function readCapped(body, max) {
+  if (!body) return new Uint8Array(0);
+  const reader = body.getReader();
+  const parts = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) { await reader.cancel().catch(() => {}); return null; }
+    parts.push(value);
+  }
+  const out = new Uint8Array(total);
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.byteLength; }
+  return out;
+}
+
+// An upload's form, or null when it's bigger than a file of maxFile bytes and its
+// other fields can be. Check who's asking first: this reads the whole thing.
+const FORM_ROOM = 64 * 1024;
+export async function readUpload(request, maxFile) {
+  const max = maxFile + FORM_ROOM;
+  // Content-Length can be missing, so what arrives is counted too
+  if (Number(request.headers.get('Content-Length')) > max) return null;
+  const bytes = await readCapped(request.body, max);
+  return bytes && new Response(bytes, { headers: { 'Content-Type': request.headers.get('Content-Type') || '' } }).formData();
+}
+
 // A random id from letters and digits (links, delete keys, tokens). Bytes of
 // 248 and up are skipped (248 is the largest multiple of 62 under 256), so
 // every character is equally likely.

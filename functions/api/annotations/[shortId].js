@@ -6,7 +6,8 @@
 //
 // On an end-to-end encrypted file the drawing is sealed with the file key in
 // the browser, so the server stores { sealed: "e2e:…" } it can't read.
-import { getDb, encryptStr, decryptStr, ensureFileColumns, signInRequired, tokensMatch } from '../../_turso.js';
+import { getDb, encryptStr, decryptStr, ensureFileColumns, signInRequired, tokensMatch, readCapped } from '../../_turso.js';
+import { overPublicLimit } from '../../_auth.js';
 import { isSealed } from '../../../public/sealed.js';
 
 const MAX_BYTES = 1024 * 1024;
@@ -63,6 +64,8 @@ async function refuse(file, request, env) {
 
 export async function onRequestGet(context) {
   const { params, env, request } = context;
+  const limited = await overPublicLimit(context, 'annotations');
+  if (limited) return limited;
   const db = getDb(env);
   const file = await findFile(db, params.shortId);
   const refused = await refuse(file, request, env);
@@ -77,6 +80,8 @@ export async function onRequestGet(context) {
 
 export async function onRequestPost(context) {
   const { params, env, request } = context;
+  const limited = await overPublicLimit(context, 'annotations');
+  if (limited) return limited;
   const db = getDb(env);
   const file = await findFile(db, params.shortId);
   const refused = await refuse(file, request, env);
@@ -85,13 +90,13 @@ export async function onRequestPost(context) {
     return Response.json({ error: 'Annotations are disabled for this file' }, { status: 403 });
   }
 
-  const text = await request.text();
-  if (text.length > MAX_BYTES * 2) {
+  const bytes = await readCapped(request.body, MAX_BYTES * 2 + 1024);
+  if (!bytes) {
     return Response.json({ error: 'Annotations data too large' }, { status: 413 });
   }
   let body;
   try {
-    body = JSON.parse(text);
+    body = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     return Response.json({ error: 'Invalid request body' }, { status: 400 });
   }

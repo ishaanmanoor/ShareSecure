@@ -5,7 +5,7 @@
 // Everything here is WebCrypto's ECDH, HKDF and HMAC, so it's quick enough for
 // Cloudflare's CPU limit. The server's OPAQUE keys come from ENCRYPTION_KEY,
 // so there's no extra secret to set up.
-import { getDb, migrateOnce, hmacHex, findUser, ensureUserColumns, signToken, encryptStr, openOwnSeal, sha256, USERS_TABLE } from './_turso.js';
+import { getDb, migrateOnce, hmacHex, findUser, ensureUserColumns, signToken, encryptStr, openOwnSeal, sha256, readCapped, USERS_TABLE } from './_turso.js';
 import {
   credentialId, hkdfExpand, hkdfExtract, keySchedule, preamble, ecdh, scalarToPkcs8, toScalar, sameBytes, xor
 } from '../public/opaque.js';
@@ -253,7 +253,7 @@ export async function sessionFor(user, env) {
 // so each address gets a limit too, in the same 15-minute windows as sign-in:
 // nobody can hammer them to hunt for links, pile up rows or use up the site's
 // requests. Generous enough for an office behind one address.
-export const PUBLIC_LIMITS = { lookup: 600, alive: 200, reshare: 60, request: 60 };
+export const PUBLIC_LIMITS = { lookup: 600, alive: 200, reshare: 60, request: 60, delete: 300, annotations: 1200 };
 
 // → a 429 Response once this address is past the limit, or null to go on.
 // Requests with no address (an assistant's call passed on inside the server) aren't counted.
@@ -277,6 +277,8 @@ export async function overPublicLimit(context, kind) {
   return Response.json({ error: 'Too many requests from here. Try again in a few minutes.', code: 'rate_limited' }, { status: 429, headers: { 'Retry-After': '900' } });
 }
 
+// A JSON body, or null. Capped, because most of these come before any sign-in.
+const MAX_JSON = 64 * 1024;
 export async function readJson(request) {
-  try { return await request.json(); } catch { return null; }
+  try { return JSON.parse(new TextDecoder().decode(await readCapped(request.body, MAX_JSON))); } catch { return null; }
 }

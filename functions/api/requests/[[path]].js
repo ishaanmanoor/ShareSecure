@@ -4,9 +4,10 @@
 //   DELETE /api/requests/:id          close one; files already received stay
 //   GET    /api/requests/:id          what the upload page shows    (anyone with the link)
 //   POST   /api/requests/:id/upload   one sealed file (multipart: file, meta, inbox_key, note?)
-import { verifyToken, purgeExpired } from '../../_turso.js';
+import { verifyToken, purgeExpired, readUpload } from '../../_turso.js';
 import { openRequest, listRequests, closeRequest, requestInfo, receive } from '../../_requests.js';
 import { overPublicLimit } from '../../_auth.js';
+import { MAX_SEALED_FILE } from '../../../public/sealed.js';
 
 const fail = (error, status) => Response.json({ error }, { status });
 const ID = /^[A-Za-z0-9]{6,32}$/;
@@ -30,8 +31,13 @@ export async function onRequest(context) {
     if (id && action === 'upload' && method === 'POST') {
       const origin = request.headers.get('Origin');
       if (origin && origin !== new URL(request.url).origin) return fail('Origin not allowed', 403);
+      // is it open at all? receive() checks again when it takes a place
+      const info = await requestInfo(id, env);
+      if (!info) return fail('This file request doesn’t exist, or was closed.', 404);
+      if (!info.open) return fail('This file request is closed: it has expired or already has all its files.', 410);
       let form;
-      try { form = await request.formData(); } catch { return fail('Send the file as multipart form data.', 400); }
+      try { form = await readUpload(request, MAX_SEALED_FILE); } catch { return fail('Send the file as multipart form data.', 400); }
+      if (!form) return fail('That file is over 10 MB.', 413);
       purgeExpired(env, context);
       const out = await receive(id, form, env);
       return out.error ? fail(out.error, out.status) : Response.json(out);

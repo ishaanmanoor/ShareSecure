@@ -12,7 +12,7 @@
 
 import {
   getDb, getUserTag, signToken, sha256, encryptStr, decryptStr, encryptField, decryptField,
-  migrateOnce, deleteBranch, randomId, ensureFileColumns, findUser, ensureUserColumns
+  migrateOnce, deleteBranch, randomId, ensureFileColumns, findUser, ensureUserColumns, readCapped, readUpload
 } from './_turso.js';
 import { onRequestPost as uploadHandler } from './api/upload.js';
 import { onRequestPost as sendHandler } from './api/send/[shortId].js';
@@ -353,25 +353,6 @@ function badUrl(url, context, hostOk) {
   return null;
 }
 
-// read a body, giving up once it passes max bytes
-async function readCapped(body, max) {
-  if (!body) return new Uint8Array(0);
-  const reader = body.getReader();
-  const parts = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > max) { await reader.cancel().catch(() => {}); return null; }
-    parts.push(value);
-  }
-  const out = new Uint8Array(total);
-  let o = 0;
-  for (const p of parts) { out.set(p, o); o += p.byteLength; }
-  return out;
-}
-
 // the name from Content-Disposition, or else the last part of the URL
 function nameFromResponse(res, url) {
   const cd = res.headers.get('content-disposition') || '';
@@ -456,9 +437,13 @@ export async function redeemTicket(ticket, context) {
   }
 
   let form;
-  try { form = await request.formData(); } catch {
+  try { form = await readUpload(request, MAX_BYTES); } catch {
     await release();
     return Response.json({ error: 'Send the file as multipart form data in a field named "file".' }, { status: 400 });
+  }
+  if (!form) {
+    await release();
+    return Response.json({ error: 'File too large. Max 10MB.' }, { status: 413 });
   }
   const file = form.get('file');
   if (!file || typeof file === 'string') {

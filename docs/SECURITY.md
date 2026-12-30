@@ -119,6 +119,7 @@ These deter casual copying. The watermark is what makes a leak traceable.
 - **Forged, reused or wrong-kind tokens** are refused, and the daily limits hold across tokens and signed-in uploads.
 - **A malicious server** can't tag people with their own token key: the apps only accept the key pinned in their code, checked against the key itself.
 - **Without the right key or passcode**, a stored file opens to nothing, and a box moved into another slot or changed in transit fails to open.
+- **A big body from a stranger** is refused before the website reads it, and nobody's is read past the size limit.
 - **Crafted names** can't become HTML or script files, and **crafted paths** can't make the desktop app serve anything outside its own copy of the site.
 - **A link that works once** gives the file out once even to simultaneous requests, and leaves no copy of the bytes behind.
 - **A file request** refuses anything not sealed in the browser, posts from other sites, and uploads past its limit or expiry, and only the owner can list or close it.

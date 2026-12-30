@@ -65,26 +65,32 @@ export function blindSign(key, blindedBytes) {
 
 // ── spending a token ─────────────────────────────────────────────────────────
 // The header is "X-ShareSecure-Token: <kind>.<day>.<nonce>.<signature>".
-// → true when it's a good, unspent token for this kind (and it's now spent).
-export async function spendToken(request, env, kind) {
+// → { nonceText, day } when this server signed it for this kind, or null. It may
+// already be spent: only spendToken knows.
+export async function readToken(request, env, kind) {
   const header = request.headers.get('X-ShareSecure-Token');
-  if (!header) return false;
+  if (!header) return null;
   const key = await getIssuer(env);
-  if (!key) return false;
+  if (!key) return null;
   const [k, dayText, nonceText, sigText] = header.split('.');
   const day = Number(dayText);
-  if (k !== kind || !Number.isInteger(day) || (day !== today() && day !== today() - 1)) return false;
+  if (k !== kind || !Number.isInteger(day) || (day !== today() && day !== today() - 1)) return null;
   let nonce, sig;
-  try { nonce = fromB64url(nonceText); sig = fromB64url(sigText); } catch { return false; }
-  if (nonce.length !== 32 || sig.length !== key.size) return false;
+  try { nonce = fromB64url(nonceText); sig = fromB64url(sigText); } catch { return null; }
+  if (nonce.length !== 32 || sig.length !== key.size) return null;
   const ok = await crypto.subtle.verify({ name: 'RSA-PSS', saltLength: 48 }, key.verifyKey, sig, tokenMessage(kind, day, key.keyId, nonce));
-  if (!ok) return false;
+  return ok ? { nonceText, day } : null;
+}
 
+// → true when it's a good, unspent token for this kind (and it's now spent).
+export async function spendToken(request, env, kind) {
+  const token = await readToken(request, env, kind);
+  if (!token) return false;
   const db = getDb(env);
   await ensureTokenTables(db);
   const spent = await db.execute({
     sql: 'INSERT INTO token_spent (nonce, day) VALUES (?, ?) ON CONFLICT(nonce) DO NOTHING',
-    args: [await sha256(nonceText), day]
+    args: [await sha256(token.nonceText), token.day]
   });
   if (Math.random() < 0.05) db.execute({ sql: 'DELETE FROM token_spent WHERE day < ?', args: [today() - 2] }).catch(() => {});
   return spent.rowsAffected === 1;
