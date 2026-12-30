@@ -2,7 +2,7 @@
 // desktop app and device, and gives this one a new session so it stays in.
 // Assistant connections have their own token: turn those off under Connect an AI assistant.
 import { getDb, verifyToken, signToken } from '../../_turso.js';
-import { fail } from '../../_auth.js';
+import { knownValue, fail } from '../../_auth.js';
 
 export async function onRequestPost(context) {
   const { env, request } = context;
@@ -13,5 +13,9 @@ export async function onRequestPost(context) {
     args: [auth.userId]
   })).rows[0];
   if (!row) return fail('Sign in first.', 401);
-  return Response.json({ token: await signToken({ username: auth.username, userId: auth.userId, ep: Number(row.session_epoch) }, env) });
+  return Response.json({
+    token: await signToken({ username: auth.username, userId: auth.userId, ep: Number(row.session_epoch) }, env),
+    username: auth.username,
+    known: await knownValue({ id: auth.userId, session_epoch: row.session_epoch }, env),
+  });
 }

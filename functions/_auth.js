@@ -38,17 +38,37 @@ export const ensureAuthTables = db => migrateOnce('auth', db, [
 // Counted in 15-minute windows: 10 for one username from one IP address, 20
 // from one address in all, and 100 for one username from anywhere. The address
 // limits come first, so locking someone out of their own account takes many
-// addresses. IP addresses are only stored as a keyed hash.
+// addresses. A browser that has signed in to the account before gets 10 tries
+// of its own instead, so guesses from elsewhere never lock it out. IP
+// addresses are only stored as a keyed hash.
 const WINDOW_MS = 15 * 60 * 1000;
 const LIMITS = { userFromIp: 10, ip: 20, user: 100 };
 
-export async function attemptKeys(request, username, env, kind = 'login') {
+// known: the id from knownBrowser, once it's been checked
+export async function attemptKeys(request, username, env, kind = 'login', known = null) {
   const name = new TextDecoder().decode(credentialId(username));
   const ip = request.headers.get('CF-Connecting-IP') || '';
-  const keys = [{ key: await hmacHex(env.TOKEN_SECRET, `${kind}:u:${name}:ip:${ip}`), max: LIMITS.userFromIp }];
+  const keys = [{ key: await hmacHex(env.TOKEN_SECRET, `${kind}:u:${name}:${known ? `known:${known}` : `ip:${ip}`}`), max: LIMITS.userFromIp }];
   if (ip) keys.push({ key: await hmacHex(env.TOKEN_SECRET, `${kind}:ip:${ip}`), max: LIMITS.ip, address: true });
-  keys.push({ key: await hmacHex(env.TOKEN_SECRET, `${kind}:u:${name}`), max: LIMITS.user, anywhere: true });
+  if (!known) keys.push({ key: await hmacHex(env.TOKEN_SECRET, `${kind}:u:${name}`), max: LIMITS.user, anywhere: true });
   return keys;
+}
+
+// What a browser keeps after signing in, to show it has signed in to this
+// account before (public/known.js). It isn't a session. Changing the password
+// or signing out everywhere ends it: otherwise someone who knew the old
+// password could have collected many, each good for more guesses at the new one.
+const knownMac = (env, user, id) => hmacHex(env.TOKEN_SECRET, `known:${user.id}:${Number(user.session_epoch) || 0}:${id}`);
+
+export async function knownValue(user, env) {
+  const id = toB64url(randomBytes(16));
+  return `${id}.${await knownMac(env, user, id)}`;
+}
+
+// → its id, or null when it isn't one of ours for this account
+async function knownBrowser(value, user, env) {
+  const [, id, mac] = /^([\w-]{22})\.([0-9a-f]{64})$/.exec(value) || [];
+  return id && sameBytes(utf8.encode(mac), utf8.encode(await knownMac(env, user, id))) ? id : null;
 }
 
 // Counts this try before anything is checked, so a burst can't all get in
@@ -159,10 +179,11 @@ export async function loginStart(context, body) {
   const username = String(body?.username || '');
   if (!username) return fail('Enter a username.');
 
-  const tries = await attemptKeys(request, username, env);
+  const user = await findUser(db, username, 'id, username, access_code, opaque_record, session_epoch');
+  const known = user && body.known ? await knownBrowser(body.known, user, env) : null;
+  const tries = await attemptKeys(request, username, env, 'login', known);
   if (await tooManyTries(db, tries, context)) return fail('Too many attempts. Try again in a few minutes.', 429);
 
-  const user = await findUser(db, username, 'id, username, access_code, opaque_record, session_epoch');
   if (!user) return fail('Wrong username or password.', 401);
   if (!user.opaque_record) return Response.json({ legacy: true });
 
@@ -199,7 +220,7 @@ export async function loginStart(context, body) {
   } catch { return fail('That sign-in request is malformed.'); }
 
   const state = await encryptStr(JSON.stringify({
-    uid: user.id, ep: Number(user.session_epoch) || 0, mac: toB64url(schedule.clientMac), exp: Date.now() + LOGIN_TTL_MS,
+    uid: user.id, ep: Number(user.session_epoch) || 0, mac: toB64url(schedule.clientMac), exp: Date.now() + LOGIN_TTL_MS, known,
   }), null, env, 'opaque-login');
   return Response.json({
     credential_response: toB64url(credentialResponse),
@@ -210,7 +231,8 @@ export async function loginStart(context, body) {
   });
 }
 
-// Second half: checks the browser's proof. → the user row, or a Response.
+// Second half: checks the browser's proof. → the user row (with `known`, whose
+// tries these were), or a Response.
 // Each proof works once.
 export async function checkProof(context, body) {
   const { env } = context;
@@ -236,7 +258,7 @@ export async function checkProof(context, body) {
   // begun before the password changed, or before signing out everywhere: it
   // must not end in a session that outlives either
   if (state.ep !== (Number(user.session_epoch) || 0)) return fail('That sign-in has expired. Try again.', 401);
-  return user;
+  return { ...user, known: state.known };
 }
 
 // A signed-in session for the account, with what the browser needs to unlock
@@ -249,6 +271,7 @@ export async function sessionFor(user, env) {
     username: user.username,
     publicKey: user.public_key || null,
     privateKeyBox: user.private_key_box || null,
+    known: await knownValue(user, env),
   };
 }
 

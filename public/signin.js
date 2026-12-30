@@ -1,5 +1,6 @@
 import { setUpKeys, newKeyFields } from './keys.js';
-import { signIn as opaqueSignIn, register as opaqueRegister, postWith } from './opaque.js';
+import { signIn as opaqueSignIn, register as opaqueRegister } from './opaque.js';
+import { send } from './known.js';
 import { weakPassword } from './password.js';
 import { mountGradientASCII } from './gradient-ascii.js';
 
@@ -149,7 +150,6 @@ async function post(url, body) {
   return { ok: res.ok && data.success !== false, data };
 }
 
-const send = postWith(fetch);
 
 // On the website, sign-in never sends the password (OPAQUE, see opaque.js).
 // It also unlocks this account's end-to-end key, or makes one the first time.

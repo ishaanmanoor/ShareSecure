@@ -11,8 +11,9 @@ export async function onRequestPost(context) {
   const db = getDb(env);
   await ensureAuthTables(db);
   // Each answer is what one guess at the current password needs, so it counts
-  // as one: otherwise a stolen session could try as many as it liked.
-  if (await tooManyTries(db, await attemptKeys(request, auth.username, env), context)) {
+  // as one: otherwise a stolen session could try as many as it liked. Counted
+  // apart from sign-ins, which anyone can use up.
+  if (await tooManyTries(db, await attemptKeys(request, auth.username, env, 'password'), context)) {
     return fail('Too many attempts. Try again in a few minutes.', 429);
   }
   try {

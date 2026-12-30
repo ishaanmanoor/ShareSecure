@@ -5,7 +5,7 @@
 // key, and is saved in the same step as the new record: with only one of them,
 // the account couldn't open its files. Every other session ends.
 import { getDb, verifyToken, signToken } from '../../../_turso.js';
-import { recordFrom, checkProof, attemptKeys, forgiveTries, readJson, fail } from '../../../_auth.js';
+import { recordFrom, checkProof, knownValue, attemptKeys, forgiveTries, readJson, fail } from '../../../_auth.js';
 import { isSealed } from '../../../../public/sealed.js';
 
 export async function onRequestPost(context) {
@@ -30,6 +30,12 @@ export async function onRequestPost(context) {
     args: [record, box, user.id, Number(user.session_epoch) || 0, user.private_key_box ?? null]
   })).rows[0];
   if (!row) return fail('Something else changed your account just now. Try again.', 409);
-  await forgiveTries(db, await attemptKeys(request, user.username, env));
-  return Response.json({ changed: true, token: await signToken({ username: user.username, userId: user.id, ep: Number(row.session_epoch) }, env) });
+  await forgiveTries(db, await attemptKeys(request, user.username, env, 'login', user.known));
+  await forgiveTries(db, await attemptKeys(request, user.username, env, 'password'));
+  return Response.json({
+    changed: true,
+    token: await signToken({ username: user.username, userId: user.id, ep: Number(row.session_epoch) }, env),
+    username: user.username,
+    known: await knownValue({ id: user.id, session_epoch: row.session_epoch }, env),
+  });
 }
