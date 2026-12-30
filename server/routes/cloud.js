@@ -143,30 +143,32 @@ function refillTokens() {
 async function fill() {
   const token = cloudToken();
   try {
-    const { issuerKey, blind, finalize, tokenMessage, newFileKey, toB64url, fromB64url } = await lib();
+    const { blind, finalize, tokenMessage, newFileKey, toB64url, fromB64url } = await lib();
     const auth = { Authorization: `Bearer ${token}` };
     const info = await cloudFetch('/api/tokens', { headers: auth });
     if (info.status === 401) { forgetToken(); return; }
     if (info.status !== 200 || !info.body.available || !info.body.left) return;
-    // only the key pinned for this site (see public/tokens.js)
-    const { trustedIssuer } = await import('../../public/tokens.js');
-    if (!(await trustedIssuer(cloud(), info.body.publicKey))) return;
-    const key = await issuerKey(info.body.publicKey);
+    // only the keys pinned for this site (see public/tokens.js)
+    const { issuerFor, current } = await import('../../public/tokens.js');
     for (const kind of ['upload', 'send']) {
+      const issuer = await issuerFor(cloud(), info.body, kind);
+      if (!issuer) continue;
+      const { key, keyId } = issuer;
+      saveTokens(current(loadTokens(), kind, info.body, issuer));
       let want = Math.min(KEEP[kind] - loadTokens().filter(t => t.kind === kind).length, info.body.left[kind]);
       while (want-- > 0) {
         await pause();
         const nonce = newFileKey();
-        const msg = tokenMessage(kind, info.body.day, info.body.keyId, nonce);
+        const msg = tokenMessage(kind, info.body.day, keyId, nonce);
         const { blinded, inv } = await blind(key, msg);
         const signed = await cloudFetch('/api/tokens', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...auth },
-          body: JSON.stringify({ kind, blinded: toB64url(blinded) }),
+          body: JSON.stringify({ kind, blinded: toB64url(blinded), keyId }),
         });
         if (signed.status !== 200) break;
         const sig = await finalize(key, msg, fromB64url(signed.body.signature), inv);
-        saveTokens([...loadTokens(), { kind, day: info.body.day, nonce: toB64url(nonce), sig: toB64url(sig) }]);
+        saveTokens([...loadTokens(), { kind, day: info.body.day, keyId, nonce: toB64url(nonce), sig: toB64url(sig) }]);
       }
     }
   } catch { /* no tokens: anonToken says so, and nothing goes signed in instead */ }

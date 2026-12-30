@@ -14,24 +14,47 @@ import { randomBytes, toB64url, fromB64url } from './sealed.js';
 // rarely runs dry and has to be topped up right before a share
 const KEEP = { upload: 5, send: 20 };
 
-// The one token-signing key each ShareSecure site may use, by the SHA-256 of
-// its modulus. If the server hands out any other key, no tokens are taken:
+// The token-signing keys each ShareSecure site may use, by the SHA-256 of
+// their modulus. If the server hands out any other key, no tokens are taken:
 // a server giving different people different keys could tell their tokens
 // apart. (A site not listed here, like a test copy, uses whatever key it has.)
 export const PINNED_ISSUERS = {
-  'https://sharesecure-du8.pages.dev': 'RaTJnJlLUVBRXDFDVjvASBjIZEUxYe_Nfu822xfFsAo',
+  'https://sharesecure-du8.pages.dev': {
+    upload: ['RaTJnJlLUVBRXDFDVjvASBjIZEUxYe_Nfu822xfFsAo'],
+    // sends have their own key. The upload key is here only until the site has
+    // switched to it: take it out then
+    send: ['VVbFjDqDVUv5bQJM1Zjb07RHpZAvpLJhFhbiKBDDRhM', 'RaTJnJlLUVBRXDFDVjvASBjIZEUxYe_Nfu822xfFsAo'],
+  },
 };
+
+const idOf = async publicKey => toB64url(new Uint8Array(await crypto.subtle.digest('SHA-256', fromB64url(publicKey.n))));
 
 // Is this the key this site is meant to use? Checked against the key itself,
 // never the id the server claims for it.
-export async function trustedIssuer(origin, publicKey) {
-  const id = toB64url(new Uint8Array(await crypto.subtle.digest('SHA-256', fromB64url(publicKey.n))));
+export async function trustedIssuer(origin, publicKey, kind = 'upload') {
   const pinned = PINNED_ISSUERS[origin];
-  return pinned ? id === pinned : true;
+  return pinned ? pinned[kind].includes(await idOf(publicKey)) : true;
 }
+
 const walletKey = user => `ss_tokens:${String(user || '').toLowerCase()}`;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const today = () => Math.floor(Date.now() / DAY_MS);
+
+// What GET /api/tokens said → { key, keyId } to get this kind of token with, or
+// null. A spent token shows its day and is signed over the key's id, so a
+// server making up either one per person could recognise their tokens later:
+// the day has to be about today, and the id is worked out here.
+export async function issuerFor(origin, info, kind) {
+  const { publicKey } = (kind === 'send' && info.sendKey) || info;
+  if (!Number.isInteger(info.day) || Math.abs(info.day - today()) > 1) return null;
+  if (!(await trustedIssuer(origin, publicKey, kind))) return null;
+  return { key: await issuerKey(publicKey), keyId: await idOf(publicKey) };
+}
+
+// The wallet without tokens of this kind from a key the site no longer uses
+// (ones that don't say are from the key all tokens used to share).
+export const current = (list, kind, info, { keyId }) =>
+  list.filter(t => t.kind !== kind || (t.keyId || info.keyId) === keyId);
 
 function load(user) {
   try {
@@ -62,23 +85,26 @@ async function fill(user, authHeaders) {
     const res = await fetch('/api/tokens', { headers: authHeaders });
     if (!res.ok) return;
     const info = await res.json();
-    if (!info.available || !info.left || !(await trustedIssuer(location.origin, info.publicKey))) return;
-    const key = await issuerKey(info.publicKey);
+    if (!info.available || !info.left) return;
     for (const kind of ['upload', 'send']) {
+      const issuer = await issuerFor(location.origin, info, kind);
+      if (!issuer) continue;
+      const { key, keyId } = issuer;
+      save(user, current(load(user), kind, info, issuer));
       let want = Math.min(KEEP[kind] - load(user).filter(t => t.kind === kind).length, info.left[kind]);
       while (want-- > 0) {
         await pause(300 + Math.random() * 1500);
         const nonce = randomBytes(32);
-        const msg = tokenMessage(kind, info.day, info.keyId, nonce);
+        const msg = tokenMessage(kind, info.day, keyId, nonce);
         const { blinded, inv } = await blind(key, msg);
         const signed = await fetch('/api/tokens', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...authHeaders },
-          body: JSON.stringify({ kind, blinded: toB64url(blinded) }),
+          body: JSON.stringify({ kind, blinded: toB64url(blinded), keyId }),
         });
         if (!signed.ok) break;
         const sig = await finalize(key, msg, fromB64url((await signed.json()).signature), inv);
-        save(user, [...load(user), { kind, day: info.day, nonce: toB64url(nonce), sig: toB64url(sig) }]);
+        save(user, [...load(user), { kind, day: info.day, keyId, nonce: toB64url(nonce), sig: toB64url(sig) }]);
       }
     }
   } catch {

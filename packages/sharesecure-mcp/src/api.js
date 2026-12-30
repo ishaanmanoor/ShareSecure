@@ -31,7 +31,7 @@ export function makeApi({ url, token, fetchImpl = globalThis.fetch }) {
     // tied to the account
     me: () => call('GET', '/api/agent/me'),
     tokenInfo: () => call('GET', '/api/agent/tokens'),
-    tokenSign: (kind, blinded) => call('POST', '/api/agent/tokens', { json: { kind, blinded } }),
+    tokenSign: (kind, blinded, keyId) => call('POST', '/api/agent/tokens', { json: { kind, blinded, keyId } }),
     vault: async () => (await call('GET', '/api/agent/vault')).vault || null,
     saveVault: vault => call('PUT', '/api/agent/vault', { json: { vault } }),
     rules: () => call('GET', '/api/agent/rules'),

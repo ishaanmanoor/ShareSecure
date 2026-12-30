@@ -263,6 +263,7 @@ settings (as encrypted secrets, under Pages → Settings → Variables and Secre
 | `TOKEN_SECRET` | Signs sessions. Any long random string. |
 | `TAG_SECRET` | Optional. Keys the hashes that stand in for account ids; defaults to `TOKEN_SECRET`. |
 | `TOKEN_ISSUER_KEY` | Signs anonymous tokens (`npm run token-key`). Pin its id in `public/tokens.js`. |
+| `TOKEN_SEND_KEY` | A second key made the same way, for send tokens only. Pin its id there too. Without it, `TOKEN_ISSUER_KEY` signs both kinds. |
 
 Everything is free; there are no paid plans.
 

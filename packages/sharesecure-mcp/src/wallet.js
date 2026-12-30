@@ -3,8 +3,8 @@
 // your connection token, a while before they're needed, and spent on uploads
 // and sends without it. The server signs each one blinded, so when one is
 // spent it can't tell which account it gave it to.
-import { issuerKey, blind, finalize, tokenMessage } from '../lib/blindrsa.js';
-import { trustedIssuer } from '../lib/tokens.js';
+import { blind, finalize, tokenMessage } from '../lib/blindrsa.js';
+import { issuerFor, current } from '../lib/tokens.js';
 import { randomBytes, toB64url, fromB64url } from '../lib/sealed.js';
 
 const KEEP = { upload: 2, send: 10 };
@@ -23,18 +23,21 @@ export function makeWallet({ api, store, pause = ms => new Promise(r => setTimeo
     filling = (async () => {
       try {
         const info = await api.tokenInfo();
-        if (!info.available || !info.left || !(await trustedIssuer(api.base, info.publicKey))) return;
-        const key = await issuerKey(info.publicKey);
+        if (!info.available || !info.left) return;
         for (const kind of ['upload', 'send']) {
+          const issuer = await issuerFor(api.base, info, kind);
+          if (!issuer) continue;
+          const { key, keyId } = issuer;
+          save(current(load(), kind, info, issuer));
           let want = Math.min(KEEP[kind] - load().filter(t => t.kind === kind).length, info.left[kind]);
           while (want-- > 0) {
             await pause(300 + Math.random() * 1500);
             const nonce = randomBytes(32);
-            const msg = tokenMessage(kind, info.day, info.keyId, nonce);
+            const msg = tokenMessage(kind, info.day, keyId, nonce);
             const { blinded, inv } = await blind(key, msg);
-            const signed = await api.tokenSign(kind, toB64url(blinded));
+            const signed = await api.tokenSign(kind, toB64url(blinded), keyId);
             const sig = await finalize(key, msg, fromB64url(signed.signature), inv);
-            save([...load(), { kind, day: info.day, nonce: toB64url(nonce), sig: toB64url(sig) }]);
+            save([...load(), { kind, day: info.day, keyId, nonce: toB64url(nonce), sig: toB64url(sig) }]);
           }
         }
       } catch {

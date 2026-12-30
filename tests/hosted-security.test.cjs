@@ -770,6 +770,104 @@ test('tokens: anonymous uploads and sends, each token once, within the daily lim
   assert.equal((await uploadHandler(context('/api/upload', { user: 'bob', body: form }))).status, 429);
 });
 
+test('attack: a token signed as one kind can’t be spent as the other', async () => {
+  freshDay(); clearRequests();
+  const brsa = await publicLib('blindrsa.js');
+  const tokens = await publicLib('tokens.js');
+  const tokensApi = await load('api/tokens.js');
+  const info = async () => (await tokensApi.onRequestGet(context('/api/tokens', { user: 'alice', method: 'GET' }))).json();
+  // asks for one kind with a message that says another
+  const sign = async (asked, says, { keyId } = {}) => {
+    const { key, keyId: own } = await tokens.issuerFor('https://sharesecure.test', await info(), asked);
+    const day = Math.floor(Date.now() / 86400000), nonce = sealed.newFileKey();
+    const msg = brsa.tokenMessage(says, day, own, nonce);
+    const { blinded, inv } = await brsa.blind(key, msg);
+    const res = await tokensApi.onRequestPost(context('/api/tokens', { user: 'alice', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: asked, blinded: sealed.toB64url(blinded), keyId: keyId === undefined ? own : keyId }) }));
+    if (res.status !== 200) return res.status;
+    const sig = await brsa.finalize(key, msg, sealed.fromB64url((await res.json()).signature), inv);
+    return `${says}.${day}.${sealed.toB64url(nonce)}.${sealed.toB64url(sig)}`;
+  };
+  const { readToken } = await load('_tokens.js');
+  const good = async (token, kind) => Boolean(await readToken(new Request('https://sharesecure.test/', { headers: { 'X-ShareSecure-Token': token } }), env, kind));
+
+  // a send token from before sends had their own key
+  const old = await tokenFor('alice', 'send');
+  assert.equal((await info()).sendKey, undefined);
+  assert.equal(await good(old, 'send'), true);
+
+  const wallet = new Map();
+  const saved = { fetch: global.fetch, localStorage: globalThis.localStorage, location: globalThis.location };
+  // as pasted into Cloudflare, with a line break after it
+  env.TOKEN_SEND_KEY = require('node:crypto').generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64') + '\r\n';
+  try {
+    assert.equal(await good(await sign('send', 'send'), 'send'), true);
+    assert.equal(await good(await sign('upload', 'upload'), 'upload'), true);
+    assert.equal(await good(await sign('upload', 'send'), 'send'), false);
+    assert.equal(await good(await sign('send', 'upload'), 'upload'), false);
+    assert.equal(await good(old, 'send'), false);
+
+    // an app that doesn't know about the second key is told, and loses nothing
+    const left = (await info()).left.send;
+    assert.equal(await sign('send', 'send', { keyId: null }), 409);
+    assert.equal(await sign('send', 'send', { keyId: (await info()).keyId }), 409);
+    assert.equal((await info()).left.send, left);
+
+    // the browser's wallet swaps its old send tokens for ones that work
+    const [, day, nonce, sig] = old.split('.');
+    wallet.set('ss_tokens:alice', JSON.stringify([{ kind: 'send', day: Number(day), nonce, sig }]));
+    globalThis.localStorage = { getItem: k => wallet.get(k) ?? null, setItem: (k, v) => wallet.set(k, v), removeItem: k => wallet.delete(k) };
+    globalThis.location = { origin: 'https://sharesecure.test' };
+    let twist = i => i;
+    db.prepare("UPDATE token_issued SET count = 58 WHERE kind = 'send'").run();   // two left, to keep this quick
+    db.prepare("UPDATE token_issued SET count = 99 WHERE kind = 'upload'").run();
+    global.fetch = async (url, init = {}) => {
+      if (url !== '/api/tokens') return saved.fetch(url, init);
+      const opts = { user: 'alice', method: init.method || 'GET', headers: init.headers, body: init.body };
+      return init.method === 'POST' ? tokensApi.onRequestPost(context('/api/tokens', opts)) : Response.json(twist(await info()));
+    };
+    await tokens.refill('alice', {});
+    const list = JSON.parse(wallet.get('ss_tokens:alice'));
+    assert.equal(list.length, 2);
+    assert(!list.some(t => t.nonce === nonce));
+    assert.equal(await good(tokens.takeToken('alice', 'send'), 'send'), true);
+
+    // and so does the local MCP server's
+    const { makeWallet } = await pkgLib('wallet.js');
+    const kept = { 'tokens.json': [{ kind: 'send', day: Number(day), nonce, sig }] };
+    const local = makeWallet({
+      store: { read: (name, none) => kept[name] ?? none, write: (name, v) => { kept[name] = v; } }, pause: async () => {},
+      api: { base: 'https://sharesecure.test', tokenInfo: info,
+        tokenSign: async (kind, blinded, keyId) => (await tokensApi.onRequestPost(context('/api/tokens', { user: 'alice', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, blinded, keyId }) }))).json() },
+    });
+    db.prepare("UPDATE token_issued SET count = 59 WHERE kind = 'send'").run();
+    await local.refill();
+    assert.equal(local.count('send'), 1);
+    assert.equal(await good(local.take('send'), 'send'), true);
+
+    // a server that marks someone with a day of their own gets no tokens spent on it
+    tokens.forgetTokens('alice');
+    db.prepare("UPDATE token_issued SET count = 0 WHERE kind = 'send'").run();
+    twist = i => ({ ...i, day: i.day + 40 });
+    await tokens.refill('alice', {});
+    assert.equal(tokens.takeToken('alice', 'send'), null);
+  } finally {
+    delete env.TOKEN_SEND_KEY;
+    global.fetch = saved.fetch;
+    for (const name of ['localStorage', 'location']) { if (saved[name] === undefined) delete globalThis[name]; else globalThis[name] = saved[name]; }
+  }
+  // the site accepts its two pinned keys, each only where it belongs
+  const id = async n => sealed.toB64url(new Uint8Array(await crypto.subtle.digest('SHA-256', sealed.fromB64url(n))));
+  const pins = tokens.PINNED_ISSUERS['https://sharesecure-du8.pages.dev'];
+  const mine = (await info()).publicKey;
+  const before = [...pins.send];
+  pins.send.splice(0, 2, await id(mine.n));
+  try {
+    assert.equal(await tokens.trustedIssuer('https://sharesecure-du8.pages.dev', mine, 'send'), true);
+    assert.equal(await tokens.trustedIssuer('https://sharesecure-du8.pages.dev', mine, 'upload'), false);
+  } finally { pins.send.splice(0, 1, ...before); }
+});
+
 test('vault, padding, passcodes and security codes', async () => {
   const vaultApi = await load('api/vault.js');
   const put = await vaultApi.onRequestPut(context('/api/vault', { user: 'bob', method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ vault: 'e2e:sealed-list' }) }));
