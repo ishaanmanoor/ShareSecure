@@ -76,8 +76,28 @@ export async function migrateOnce(name, db, statements) {
   if (done) migrated.add(name);
 }
 
-// Every column added to files since the first version, in one place.
+// The files table, for a database that doesn't have one yet, then every column
+// added to it since the first version, in one place.
 const FILE_COLUMNS = [
+  `CREATE TABLE IF NOT EXISTS files (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     short_id TEXT UNIQUE NOT NULL,
+     original_filename TEXT NOT NULL,
+     mime_type TEXT NOT NULL,
+     size_bytes INTEGER NOT NULL,
+     file_data TEXT NOT NULL,
+     uploaded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+     expires_at DATETIME,
+     download_count INTEGER DEFAULT 0,
+     is_active INTEGER DEFAULT 1,
+     compressed INTEGER DEFAULT 0,
+     delete_token TEXT,
+     user_id INTEGER,
+     integrity_hash TEXT NOT NULL,
+     annotations TEXT DEFAULT '[]',
+     cluster_id TEXT,
+     parent_short_id TEXT
+   )`,
   'ALTER TABLE files ADD COLUMN allow_annotations INTEGER DEFAULT 1',
   'ALTER TABLE files ADD COLUMN allow_download INTEGER DEFAULT 0',
   'ALTER TABLE files ADD COLUMN user_tag TEXT',              // which account shared it (a keyed hash)
