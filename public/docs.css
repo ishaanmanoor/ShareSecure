@@ -24,6 +24,8 @@
   --info-text: #000000;
   --warn-text: #2b2b2b;
   --danger-text: #8e1a14;
+  /* space at the sides of every page: the header, the content and the footer line up */
+  --page-x: clamp(16px, 4vw, 40px);
   --radius: 16px;
   --radius-sm: 8px;
   --glass: none;
@@ -116,7 +118,7 @@ main { flex: 1; width: 100%; }
   justify-content: space-between;
   gap: 16px;
   width: 100%;
-  padding: 16px max(24px, calc((100% - 1072px) / 2));
+  padding: 16px var(--page-x);
   border-bottom: 1px solid var(--border);
 }
 
@@ -154,9 +156,7 @@ main { flex: 1; width: 100%; }
 /* ── Layout ── */
 /* ── Layout ── */
 .wrapper {
-  max-width: 880px;
-  margin: 0 auto;
-  padding: 64px 24px 72px;
+  padding: 64px var(--page-x) 72px;
 }
 
 @keyframes fadeInUp {
@@ -402,7 +402,7 @@ h2 .section-num {
 /* ── Footer ── */
 .app-footer {
   width: 100%;
-  padding: 24px 40px;
+  padding: 24px var(--page-x);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -423,8 +423,8 @@ h2 .section-num {
 @media (max-width: 640px) {
   .page-title { font-size: 2.2rem; }
   .wrapper { padding-top: 40px; }
-  .topbar { padding: 12px 16px; }
-  .app-footer { padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); flex-direction: column; align-items: flex-start; gap: 16px; }
+  .topbar { padding-block: 12px; }
+  .app-footer { padding-block: 22px calc(22px + env(safe-area-inset-bottom)); flex-direction: column; align-items: flex-start; gap: 16px; }
   .footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; width: 100%; }
   .card { padding: 24px; }
   .toc ol { grid-template-columns: 1fr; }
@@ -434,8 +434,7 @@ h2 .section-num {
 }
 
 /* ── Legal pages: plain, readable documents ── */
-.legal { max-width: 680px; }
-.legal .page-title { font-size: 2.4rem; font-weight: 700; }
+.legal .page-title { font-size: clamp(2.2rem, 4vw, 3.6rem); font-weight: 700; }
 .legal .page-meta { margin-bottom: 36px; }
 .legal section { margin-bottom: 40px; animation: none; }
 .legal h2 { display: block; font-size: 1.15rem; margin-bottom: 10px; letter-spacing: -0.01em; }
@@ -468,3 +467,15 @@ h2 .section-num {
 .guide-cta { margin-top: 44px; }
 .guide ol li { margin-bottom: 8px; }
 .guide td:first-child { font-weight: 600; }
+
+/* wide screens: each section's heading sits beside its text instead of on top,
+   so the page fills the width and lines stay short enough to read */
+@media (min-width: 1000px) {
+  .release { grid-template-columns: minmax(200px, 1fr) minmax(0, 2.2fr); }
+  .legal section { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 2.2fr); column-gap: 64px; align-items: start; padding-top: 28px; border-top: 1px solid var(--border); }
+  .legal section > * { grid-column: 2; min-width: 0; }
+  .legal section > h2 { grid-column: 1; grid-row: 1 / span 40; font-size: 1.35rem; }
+  .legal section > h2 + h3 { margin-top: 0; }
+  .legal section > h2 + ul { margin-top: 0; }
+  .legal p, .legal li, .change-list li { font-size: 1.06rem; max-width: 86ch; }
+}

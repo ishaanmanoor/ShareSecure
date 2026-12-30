@@ -2832,7 +2832,7 @@ for (const pref of Object.keys(SHARE_DEFAULTS)) {
 }
 applyShareDefaults();
 
-// ── corner brackets (brackets.js, on every page but the viewer) ──────────────
+// ── corner brackets everywhere, not only on the home page (brackets.js) ──────
 const bracketsToggle = document.getElementById('crosshair-toggle');
 if (bracketsToggle) {
   bracketsToggle.checked = bracketsWanted();
