@@ -233,7 +233,7 @@ tests/        security tests for the website, the self-hosted server, the
               desktop app's sending and converting, the RFC test vectors they
               check against, and the website's base table
 docs/         ARCHITECTURE.md (how it all fits together), security and signing
-.github/      workflows: deploy the site and relay, build installers, check the live site and key log
+.github/      workflows: deploy the site and relay, build installers, check the live site and key log, erase expired files
 ```
 
 ## Development

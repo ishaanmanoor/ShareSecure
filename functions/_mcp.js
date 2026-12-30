@@ -101,6 +101,15 @@ const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
 const idleTooLong = row =>
   [row.last_used || '', row.created_at.slice(0, 10), USES_KNOWN_FROM].sort().at(-1) < dayOf(Date.now() - IDLE_DAYS * 24 * 60 * 60 * 1000);
 
+// The same rule, for every account at once (functions/api/cleanup.js).
+export async function endIdleTokens(env) {
+  await ensureTables(env);
+  await getDb(env).execute({
+    sql: "DELETE FROM api_tokens WHERE max(COALESCE(last_used, ''), substr(created_at, 1, 10), ?) < ?",
+    args: [USES_KNOWN_FROM, dayOf(Date.now() - IDLE_DAYS * 24 * 60 * 60 * 1000)]
+  });
+}
+
 export async function tokenStatus(userId, env) {
   await ensureTables(env);
   const row = (await getDb(env).execute({ sql: 'SELECT created_at, last_used FROM api_tokens WHERE user_id = ?', args: [userId] })).rows[0];

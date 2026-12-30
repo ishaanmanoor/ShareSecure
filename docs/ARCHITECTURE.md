@@ -112,7 +112,8 @@ tests/         node:test suites: hosted-security (website), self-hosted, relay,
                desktop-convert; website-schema.sql is the base table they load
 docs/          this file, SECURITY.md, SIGNING.md
 .github/workflows/  deploy-site and deploy-relay (main → Cloudflare), desktop
-               (tags → installers), verify-site and key-log (public checks)
+               (tags → installers), verify-site and key-log (public checks),
+               cleanup (every hour, POST /api/cleanup erases what has expired)
 ```
 
 ## How a share travels
