@@ -1403,7 +1403,10 @@ a.menu-item { text-decoration: none; }
 .btn-small { min-height: 30px; padding: 0 12px; font-size: 0.82rem; }
 .file-requests { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .file-requests-title { font-size: 0.86rem; font-weight: 600; color: var(--ink-2); margin-bottom: 8px; }
-.ask-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.ask-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+.ask-custom { display: flex; gap: 8px; }
+.ask-custom select { flex: 1.4; }
+.ask-custom input { flex: 1; min-width: 0; }
 .req-label { padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--sunken); font-weight: 500; overflow-wrap: anywhere; }
 .req-code { margin-top: 10px; font-size: 0.84rem; color: var(--muted); }
 .req-code summary { cursor: pointer; }

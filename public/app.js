@@ -4,7 +4,7 @@ import {
 } from './sealed.js';
 import { detectType, nameFor, canView, kindName, NOT_UTF8, TYPES_ERROR, ENCODING_ERROR } from './filetypes.js';
 import { makeZip, safeEntryName } from './zip.js';
-import { toRecipients } from './mcp-common.js';
+import { toRecipients, REQUEST_MAX_FILES, REQUEST_MAX_DAYS } from './mcp-common.js';
 import { myKeys, forgetKeys, sealFor, openRow, ownerKeys, myCode, publicKeyFor, trustNewKey, checkLogged } from './keys.js';
 import { refill, anonToken, forgetTokens } from './tokens.js';
 import { loadVault, saveVault } from './vault.js';
@@ -1330,12 +1330,33 @@ const fileRequestLabels = new Map();
 
 const requestLinkFor = (id, key, publicKey) => `${location.origin}/q/${id}#r=${toB64url(key)}&pk=${publicKey}`;
 
+// "Custom…" under either menu: a box to type a number in, with the most it can be
+const askHours = document.getElementById('ask-hours');
+const askMax = document.getElementById('ask-max');
+const askHoursCount = document.getElementById('ask-hours-count');
+const askHoursUnit = document.getElementById('ask-hours-unit');
+const askMaxCount = document.getElementById('ask-max-count');
+
+function syncAskCustom() {
+  for (const [menu, id] of [[askHours, 'ask-hours'], [askMax, 'ask-max']]) {
+    const custom = menu.value === 'custom';
+    document.getElementById(`${id}-custom`).classList.toggle('hidden', !custom);
+    document.getElementById(`${id}-cap`).classList.toggle('hidden', !custom);
+  }
+  askHoursCount.max = REQUEST_MAX_DAYS * 24 / Number(askHoursUnit.value);
+  askMaxCount.max = REQUEST_MAX_FILES;
+  document.getElementById('ask-hours-cap').textContent = `At most ${askHoursCount.max} ${askHoursUnit.value === '1' ? 'hours' : 'days'}`;
+  document.getElementById('ask-max-cap').textContent = `At most ${REQUEST_MAX_FILES} files`;
+}
+for (const el of [askHours, askMax, askHoursUnit]) el.addEventListener('change', syncAskCustom);
+
 document.getElementById('ask-file-btn').addEventListener('click', async () => {
   if (!(await myKeys())?.publicKey) { showToast('Sign out and in again to set up your key first.', 'warn'); return; }
   document.getElementById('ask-form').classList.remove('hidden');
   document.getElementById('ask-done').classList.add('hidden');
   document.getElementById('ask-error').textContent = '';
   document.getElementById('ask-label').value = '';
+  syncAskCustom();
   openModal(askModal);
   document.getElementById('ask-label').focus();
 });
@@ -1345,6 +1366,8 @@ document.getElementById('ask-form').addEventListener('submit', async e => {
   const error = document.getElementById('ask-error');
   const label = document.getElementById('ask-label').value.trim();
   if (!label) { error.textContent = 'Say what you need, so they know what to send.'; return; }
+  if (askHours.value === 'custom' && !askHoursCount.reportValidity()) return;
+  if (askMax.value === 'custom' && !askMaxCount.reportValidity()) return;
   const submit = document.getElementById('ask-submit');
   submit.disabled = true;
   try {
@@ -1356,8 +1379,8 @@ document.getElementById('ask-form').addEventListener('submit', async e => {
       body: JSON.stringify({
         label: await lockText(key, label, 'request'),
         owner_box: await sealKey(me.publicKey, key),
-        hours: Number(document.getElementById('ask-hours').value),
-        max_files: Number(document.getElementById('ask-max').value),
+        hours: askHours.value === 'custom' ? askHoursCount.valueAsNumber * Number(askHoursUnit.value) : Number(askHours.value),
+        max_files: askMax.value === 'custom' ? askMaxCount.valueAsNumber : Number(askMax.value),
       }),
     });
     const data = await res.json().catch(() => ({}));

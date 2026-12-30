@@ -8,15 +8,17 @@
 // your inbox sealed, so the server never sees a file, its name, the note or the label.
 import { getDb, migrateOnce, getUserTag, ensureFileColumns, randomId, LINK_ID_LENGTH, bufToB64, findUser } from './_turso.js';
 import { isSealed, MAX_SEALED_FILE, BOX_OVERHEAD, newFileKey, lockText, sealKey, toB64url } from '../public/sealed.js';
+import { REQUEST_MAX_FILES, REQUEST_MAX_DAYS } from '../public/mcp-common.js';
 
 export const MAX_OPEN = 10;            // open requests per account
-export const MAX_FILES = 20;           // files one request can take
-const MAX_HOURS = 30 * 24;             // a request stays open at most 30 days
+const MAX_HOURS = REQUEST_MAX_DAYS * 24;
 const MAX_FILE_HOURS = 240;            // what's received lasts at most 10 days, like any link
 const MAX_WAITING = 20;                // same cap as /api/send: requests waiting in one inbox
 
 const nowIso = () => new Date().toISOString();
 const clamp = (v, lo, hi, dflt) => Math.min(Math.max(Number(v) || dflt, lo), hi);
+// a whole number in range, the default when it's left out, or null
+const whole = (v, hi, dflt) => v === undefined || v === null ? dflt : Number.isInteger(v) && v >= 1 && v <= hi ? v : null;
 
 export async function ensureRequestTables(db) {
   await migrateOnce('requests1', db, [
@@ -49,6 +51,10 @@ export async function openRequest(userId, { label, owner_box, max_files, hours, 
   if (!isSealed(label) || label.length > 2000 || !isSealed(owner_box) || owner_box.length > 300) {
     return { error: 'What you’re asking for, and its key, have to be sealed.', status: 400 };
   }
+  const files = whole(max_files, REQUEST_MAX_FILES, 5);
+  if (!files) return { error: `A request can take 1 to ${REQUEST_MAX_FILES} files.`, status: 400 };
+  const openHours = whole(hours, MAX_HOURS, 72);
+  if (!openHours) return { error: `A request can stay open from 1 hour to ${REQUEST_MAX_DAYS} days.`, status: 400 };
   const db = getDb(env);
   await ensureRequestTables(db);
   await db.execute({ sql: 'DELETE FROM file_requests WHERE expires_at < ?', args: [nowIso()] });
@@ -56,11 +62,11 @@ export async function openRequest(userId, { label, owner_box, max_files, hours, 
   if (Number(open?.n) >= MAX_OPEN) return { error: `You already have ${MAX_OPEN} open file requests. Close one first.`, status: 429 };
 
   const id = randomId(10);
-  const expires_at = new Date(Date.now() + clamp(hours, 1, MAX_HOURS, 72) * 3600 * 1000).toISOString();
+  const expires_at = new Date(Date.now() + openHours * 3600 * 1000).toISOString();
   await db.execute({
     sql: `INSERT INTO file_requests (id, owner_id, label, owner_box, max_files, file_hours, expires_at, created_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    args: [id, userId, label, owner_box, Math.round(clamp(max_files, 1, MAX_FILES, 1)), Math.round(clamp(file_hours, 1, MAX_FILE_HOURS, 168)), expires_at, nowIso()]
+    args: [id, userId, label, owner_box, files, Math.round(clamp(file_hours, 1, MAX_FILE_HOURS, 168)), expires_at, nowIso()]
   });
   return { id, expires_at };
 }

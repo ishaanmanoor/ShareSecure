@@ -510,7 +510,16 @@
               <option value="72" selected>3 days</option>
               <option value="168">7 days</option>
               <option value="720">30 days</option>
+              <option value="custom">Custom…</option>
             </select>
+            <div class="ask-custom hidden" id="ask-hours-custom">
+              <input type="number" id="ask-hours-count" required min="1" max="30" step="1" value="2" inputmode="numeric" aria-label="How long the link works" aria-describedby="ask-hours-cap" />
+              <select id="ask-hours-unit" aria-label="Hours or days">
+                <option value="24">days</option>
+                <option value="1">hours</option>
+              </select>
+            </div>
+            <span class="field-hint hidden" id="ask-hours-cap"></span>
           </div>
           <div class="form-group">
             <label for="ask-max">Files it takes</label>
@@ -520,7 +529,12 @@
               <option value="5" selected>5</option>
               <option value="10">10</option>
               <option value="20">20</option>
+              <option value="custom">Custom…</option>
             </select>
+            <div class="ask-custom hidden" id="ask-max-custom">
+              <input type="number" id="ask-max-count" required min="1" max="20" step="1" value="2" inputmode="numeric" aria-label="How many files it takes" aria-describedby="ask-max-cap" />
+            </div>
+            <span class="field-hint hidden" id="ask-max-cap"></span>
           </div>
         </div>
         <p class="auth-error" id="ask-error" role="alert"></p>
