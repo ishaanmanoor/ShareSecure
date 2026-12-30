@@ -29,7 +29,7 @@
     <header>
       <h1 class="page-title">Privacy policy</h1>
       <div class="page-meta">
-        <span>Last updated November 15, 2026</span>
+        <span>Last updated December 30, 2026</span>
         <span>· <a href="https://github.com/ishaanmanoor/ShareSecure/commits/main/public/privacy.html" target="_blank" rel="noopener noreferrer">Every change, on GitHub</a></span>
       </div>
     </header>
@@ -42,11 +42,11 @@
         <li>Shares go up with anonymous tokens, so we can't tell which account shared what.</li>
         <li>No analytics, no ads, no tracking cookies. Our code doesn't log IP addresses; to stop password guessing it keeps only a scrambled form of one, for about 15 minutes.</li>
         <li>Everything is erased when it expires, and you can delete your account and files at any time.</li>
-        <li>ShareSecure is free. There's nothing to pay for, so we never ask for payment details.</li>
+        <li>ShareSecure is free, so we don't ask for payment details. If that ever changed, this page would say so first.</li>
       </ul>
     </div>
 
-    <p class="muted">This policy covers the ShareSecure website at sharesecure-du8.pages.dev. A copy of ShareSecure you run yourself (the desktop app, or a self-hosted server) keeps your data on your own machine; <a href="#self-hosted">section 9</a> covers what still reaches the internet. ShareSecure's code is open source, so you can check everything here against <a href="https://github.com/ishaanmanoor/ShareSecure" target="_blank" rel="noopener noreferrer">what it actually does</a>.</p>
+    <p class="muted">This policy covers the ShareSecure website, now at sharesecure-du8.pages.dev, and any address it moves to. A copy of ShareSecure you run yourself (the desktop app, or a self-hosted server) keeps your data on your own machine; <a href="#self-hosted">section 9</a> covers what still reaches the internet. ShareSecure's code is open source, so you can check everything here against <a href="https://github.com/ishaanmanoor/ShareSecure" target="_blank" rel="noopener noreferrer">what it actually does</a>.</p>
 
     <nav class="toc" aria-label="Contents">
       <ol>
@@ -81,9 +81,10 @@
       <h3>Daily limits</h3>
       <p>To enforce daily limits, we count how many anonymous tokens each account picks up a day (under a keyed code) and the files tagged to an account in the last 24 hours. Spent tokens are remembered for two days so none can be used twice.</p>
       <h3>Files sent to you, and file requests</h3>
-      <p>When someone sends you a file, we store it with its encrypted note and whether you've accepted it. Sends with an anonymous token can't be traced to the sender. For sends made while signed in, a keyed code standing in for the sender is kept on the copy until you accept it, and in a log erased after 24 hours. File requests you make are stored under your account with what you asked for sealed so we can't read it; files sent through them are sealed to your key.</p>
+      <p>When someone sends you a file, we store it with its encrypted note and whether you've accepted it. Sends with an anonymous token can't be traced to the sender. For sends made while signed in, a keyed code standing in for the sender is kept on the copy until you accept it, and in a log erased after 24 hours. File requests you make are stored under your account with what you asked for sealed so we can't read it; files sent through them are sealed to your key. We also keep how many files a request takes, how many have arrived and when it closes. What arrives is kept for up to 10 days, like any share.</p>
       <h3>Assistants, sends waiting for approval, and links that work once</h3>
       <p>When an assistant sends a file to someone not on your list, the send waits sealed to your own key for up to a week; your list of people is sealed the same way. After a Works once link is opened, we keep its id, a hash of its delete key and how many times someone tried it again, for 30 days, so we can tell you about those tries.</p>
+      <p>An assistant connected through our servers can also upload a file in pieces, or give you a page or command to upload it with. Until that's finished we keep the pieces and the settings for the share, encrypted with a key we hold. They stop working after 30 minutes, and are erased at a later cleanup.</p>
     </section>
 
     <section id="not-collected">
@@ -97,12 +98,12 @@
       <h3>Legal bases (GDPR and UK GDPR)</h3>
       <p>We use your account, files and what you send to provide the service you signed up for (performing our contract with you). We use the scrambled request counts and reports about files to keep ShareSecure secure and free of abuse (our legitimate interests). We keep or hand over something only if the law requires it (a legal obligation). A username and password are needed to have an account; nothing else is.</p>
       <h3>Where your data is processed</h3>
-      <p>The database is in the United States (Turso), and Cloudflare runs the site from data centres around the world. When data goes from the EEA, the UK or Switzerland to these providers, it relies on the safeguards they offer for that, such as the European Commission's Standard Contractual Clauses.</p>
+      <p>The database is currently in the United States (Turso), and Cloudflare runs the site from data centres around the world. When data goes from the EEA, the UK or Switzerland to these providers, it relies on the safeguards they offer for that, such as the European Commission's Standard Contractual Clauses.</p>
     </section>
 
     <section id="others">
       <h2>4. Services that handle your data</h2>
-      <p>This is every company involved in running the website. When this list changes, this page changes with it.</p>
+      <p>This is every company involved in running the website. If one is added or replaced, we'll change this list before it handles your data.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Service</th><th>What it does</th><th>What it can see</th></tr></thead>
@@ -119,7 +120,7 @@
     <section id="retention">
       <h2>5. How long we keep it</h2>
       <ul>
-        <li>A file's link stops working the moment it expires (after 1 hour to 10 days, as you choose), and the file and everything stored about it are erased at the next cleanup, which runs whenever anyone uploads.</li>
+        <li>A file's link stops working the moment it expires (after 1 hour to 10 days, as you choose), and the file and everything stored about it are erased at the next cleanup, which runs whenever anyone uploads or opens a link.</li>
         <li>Deleting a file, or declining one sent to you, erases it straight away. A Works once file is erased when it's opened.</li>
         <li>File requests go when they expire (30 days at most) or you close them.</li>
         <li>Your account stays until you delete it (Settings → Delete account), which erases it and every file shared from it right away. The key log keeps a record that the account existed (section 1).</li>
@@ -128,7 +129,7 @@
 
     <section id="browser">
       <h2>6. What stays in your browser</h2>
-      <p>Your sign-in lasts until you close the browser. While you're signed in, your private key is kept in the browser in a form it can use but never read out, and it's deleted when you sign out. The browser also keeps: your list of shares and their delete keys (up to 30 days), a few anonymous tokens, the public keys of people you've sent to, the last state of the key log it checked, that you accepted the terms, and your Settings (notifications, the crosshair, what new shares start with). None of it leaves your device, and you can clear it in your browser's settings. If you install ShareSecure to your phone's home screen, things you share to it wait on the phone until you choose to share them.</p>
+      <p>Your sign-in lasts until you close the browser. While you're signed in, your private key is kept in the browser in a form it can use but never read out, and it's deleted when you sign out. The browser also keeps: your list of shares and their delete keys (up to 30 days), a few anonymous tokens, the public keys of people you've sent to, the last state of the key log it checked, that you accepted the terms, and your Settings (such as notifications, corner brackets and what new shares start with). None of it leaves your device, and you can clear it in your browser's settings. If you install ShareSecure to your phone's home screen, things you share to it wait on the phone until you choose to share them.</p>
     </section>
 
     <section id="security">
@@ -182,7 +183,7 @@
 
     <section id="changes">
       <h2>12. Changes to this policy</h2>
-      <p>If we change this policy, we'll update this page and the date at the top, note it in the <a href="/changelog">changelog</a>, and the change will be visible line by line on GitHub. We won't use data we already hold in a new way without saying so here first.</p>
+      <p>If we change this policy, we'll update this page and the date at the top, note it in the <a href="/changelog">changelog</a>, and the change will be visible line by line on GitHub. We won't use data we already hold in a new way without saying so here first. A new feature that stores something new is added to section 1 when it comes out.</p>
     </section>
 
   </main>

@@ -93,10 +93,10 @@ Anyone with a link knows its computer's id, so the relay keeps them from crowdin
 
 **Everything else**
 
-- Links on the website expire after 1 minute to 10 days; on your own computer they can last until you delete them. Expired files are erased.
+- Links on the website expire after 1 minute to 10 days; on your own computer they can last until you delete them. An expired link stops working at once. On the website its file is erased at the next cleanup, which runs on every upload and whenever a link is opened.
 - Files that aren't end to end (from older versions, or shared by an assistant through ShareSecure's servers) are still encrypted on the server, each with its own key.
 - The self-hosted server checks file types by their contents. Files an assistant shares through it have author and editing metadata stripped from PDF and Office files before they're locked; files you share from the page are locked in your browser first, so the server can't strip (or read) them.
-- Pages send `noindex`, `no-store` and `frame-ancestors 'none'`; only the public guides and comparisons (`/guides`, `/compare`) can be indexed, and they hold nothing private. There are no analytics.
+- Pages send `noindex`, `no-store` and `frame-ancestors 'none'`; only the about page and the public guides and comparisons (`/about`, `/guides`, `/compare`) can be indexed, and they hold nothing private. There are no analytics.
 - Sessions are signed and expire after 30 days. Sign-in attempts are limited per username and per IP address, and IP addresses are only stored as a keyed hash.
 
 ## Screenshots: resistant and traceable, not proof
@@ -136,6 +136,7 @@ These deter casual copying. The watermark is what makes a leak traceable.
 - **The site check proves what the server sends to whoever checks**, not that it sends everyone the same page: a server targeting one person could still give them different code. The desktop app avoids that (it runs its own copy), and a browser-side check (like WEBCAT) is the next step.
 - **The website itself is still served by the server.** In a browser, you trust the page you load. The desktop app doesn't have this problem.
 - **The server knows who a file was sent to, and when.** It doesn't know who sent it.
+- **An assistant's connection token can pick up anonymous send tokens.** The assistant tools follow your sending rule, but a program that holds the token could use those tokens to send without them, and the server couldn't tell. Treat the connection token like a password ([#21](https://github.com/ishaanmanoor/ShareSecure/issues/21)).
 - **Desktop links share an address.** Every link from one computer goes through `/l/<computer id>/`, so anyone holding two of your desktop links can tell they came from the same computer, and the relay sees that computer's IP address while it's connected. Website links don't have this.
 - **Timing and IP addresses.** With little traffic, a token picked up shortly before an upload (a new browser, or after using up the wallet) could hint at who uploaded. Your IP address does the same for anyone who sees it.
 - **Your IP address** is visible to the hosting provider and your network. Use Tor or a VPN if that matters.

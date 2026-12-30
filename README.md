@@ -53,7 +53,7 @@ Your ShareSecure account is the website; the desktop app is ShareSecure running 
 **Sending and receiving**
 
 - **Send to a username.** Type `@names` when you share, or send an existing share later from *Your shares*. Each person gets their own copy as a request to accept or decline, and isn't told who sent it.
-- **Ask for a file.** Make a link anyone can send you a file through, even without an account (*Sent to you → Ask for a file*). Their browser encrypts it to your key, so only you can open it.
+- **Ask for a file.** Make a link anyone can send you a file through, even without an account (*Sent to you → Ask for a file*). Their browser encrypts it to your key, so only you can open it. A request takes up to 20 files and stays open for up to 30 days.
 - **Notifications:** a count in the account menu and the tab title, and optional system notifications that don't show file names.
 - **From the desktop app**, sending and receiving use a ShareSecure account. The app makes one with your desktop username and password when you set it up or sign in (or links it, if the website already has that account with that password), so you never have to visit the website. Files sent to your username arrive in the app's inbox; once you accept one it's decrypted and kept on your computer, with the sender's settings. To use a different account, link it in **Settings → ShareSecure account**. Sending uploads an encrypted copy to ShareSecure's servers, so people can get it while your computer is off.
 
