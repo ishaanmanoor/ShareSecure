@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npx --yes wrangler@4 deploy --config relay/wrangler.toml
+      - run: npx --yes wrangler@4.177.0 deploy --config relay/wrangler.toml
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: d02ac96518404ff3aba663e31bfdae28
