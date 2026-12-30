@@ -1522,6 +1522,7 @@ a.menu-item { text-decoration: none; }
 
 .confirm-card h2 { position: relative; font-size: 1.15rem; letter-spacing: -0.02em; }
 .confirm-card p { position: relative; margin-top: 8px; color: var(--ink-2); font-size: 0.93rem; line-height: 1.55; }
+.confirm-option { position: relative; margin-top: 16px; }
 .confirm-actions { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 22px; }
 
 /* the card fills with the colour of the choice it's being swiped towards */

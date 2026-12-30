@@ -68,7 +68,7 @@
     <section id="collect">
       <h2>1. What we store</h2>
       <h3>Your account</h3>
-      <p>Your username, what's needed to check your password without ever having it (never the password itself), and when you signed up. Your public key, and your private key locked with a key only your browser has. If you connect an AI assistant, a hash of its token and your rule for what it may send.</p>
+      <p>Your username, what's needed to check your password without ever having it (never the password itself), and when you signed up. Your public key, and your private key locked with a key only your browser has. If you connect an AI assistant, a hash of its token, the day it was last used and your rule for what it may send.</p>
       <h3>The public key log</h3>
       <p>Your public key is added to a public, append-only log, so nobody (us included) can quietly swap it. Entries name an account by a hash of its username, but someone who guesses a username can hash it and see that the account exists. The log can't be edited, so an entry stays after you delete your account; the log then records the deletion.</p>
       <h3>Files you share</h3>

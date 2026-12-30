@@ -45,6 +45,7 @@ async function ensureTables(env) {
        token_hash TEXT UNIQUE NOT NULL,
        created_at TEXT NOT NULL
      )`,
+    'ALTER TABLE api_tokens ADD COLUMN last_used TEXT',   // the day, nothing finer
     // one-time upload commands and pages; options and result are encrypted
     `CREATE TABLE IF NOT EXISTS mcp_tickets (
        ticket_hash TEXT PRIMARY KEY,
@@ -91,11 +92,20 @@ function cleanUp(context) {
 }
 
 // ── personal tokens ──────────────────────────────────────────────────────────
+// A token nobody has used for 90 days ends by itself: connector addresses carry
+// it, so an old one can sit in other companies' settings and logs. Uses are only
+// written down since December 31, 2026, so older tokens count from then.
+const IDLE_DAYS = 90;
+const USES_KNOWN_FROM = '2026-12-31';
+const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
+const idleTooLong = row =>
+  [row.last_used || '', row.created_at.slice(0, 10), USES_KNOWN_FROM].sort().at(-1) < dayOf(Date.now() - IDLE_DAYS * 24 * 60 * 60 * 1000);
 
 export async function tokenStatus(userId, env) {
   await ensureTables(env);
-  const row = (await getDb(env).execute({ sql: 'SELECT created_at FROM api_tokens WHERE user_id = ?', args: [userId] })).rows[0];
-  return { hasToken: Boolean(row), createdAt: row?.created_at || null };
+  const row = (await getDb(env).execute({ sql: 'SELECT created_at, last_used FROM api_tokens WHERE user_id = ?', args: [userId] })).rows[0];
+  if (!row || idleTooLong(row)) return { hasToken: false, createdAt: null };
+  return { hasToken: true, createdAt: row.created_at, lastUsed: row.last_used || null, idleDays: IDLE_DAYS };
 }
 
 // A new token replaces the old one, so a leaked token can be cut off.
@@ -125,8 +135,11 @@ export async function userForToken(header, env) {
   if (!token.startsWith('ss_')) return null;
   await ensureTables(env);
   const db = getDb(env);
-  const row = (await db.execute({ sql: 'SELECT user_id FROM api_tokens WHERE token_hash = ?', args: [await sha256(token)] })).rows[0];
+  const row = (await db.execute({ sql: 'SELECT user_id, created_at, last_used FROM api_tokens WHERE token_hash = ?', args: [await sha256(token)] })).rows[0];
   if (!row) return null;
+  if (idleTooLong(row)) { await revokeToken(row.user_id, env); return null; }
+  const today = dayOf(Date.now());
+  if (row.last_used !== today) await db.execute({ sql: 'UPDATE api_tokens SET last_used = ? WHERE user_id = ?', args: [today, row.user_id] }).catch(() => {});
   await ensureUserColumns(db);
   const user = (await db.execute({ sql: 'SELECT id, username, session_epoch FROM users WHERE id = ?', args: [row.user_id] })).rows[0];
   return user ? { userId: Number(user.id), username: user.username, epoch: Number(user.session_epoch) || 0 } : null;

@@ -40,29 +40,50 @@ const commonReady = import('../public/mcp-common.js').then(m => { common = m; TO
 const sha256 = s => crypto.createHash('sha256').update(s).digest('hex');
 
 // ── personal token ───────────────────────────────────────────────────────────
+// A token nobody has used for 90 days ends by itself, as on the website.
+// mcpTokenLastUsed is a day, '' for a new token, and missing for one from before
+// uses were written down: that one counts from its next use.
+const IDLE_DAYS = 90;
+const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
+
+function endIfIdle() {
+  const used = settings.get('mcpTokenLastUsed');
+  if (used === undefined || used === null) return;
+  const since = used || String(settings.get('mcpTokenCreatedAt') || '').slice(0, 10);
+  if (since && since < dayOf(Date.now() - IDLE_DAYS * 24 * 60 * 60 * 1000)) revokeToken();
+}
+
 function tokenStatus() {
-  return { hasToken: Boolean(settings.get('mcpTokenHash')), createdAt: settings.get('mcpTokenCreatedAt') || null };
+  endIfIdle();
+  if (!settings.get('mcpTokenHash')) return { hasToken: false, createdAt: null };
+  return { hasToken: true, createdAt: settings.get('mcpTokenCreatedAt') || null, lastUsed: settings.get('mcpTokenLastUsed') || null, idleDays: IDLE_DAYS };
 }
 
 function createToken() {
   const token = 'ss_' + crypto.randomBytes(27).toString('base64url');
   settings.set('mcpTokenHash', sha256(token));
   settings.set('mcpTokenCreatedAt', new Date().toISOString());
+  settings.set('mcpTokenLastUsed', '');
   return token;
 }
 
 function revokeToken() {
   settings.set('mcpTokenHash', null);
   settings.set('mcpTokenCreatedAt', null);
+  settings.set('mcpTokenLastUsed', null);
   uploads.clear();
 }
 
 function tokenOk(header) {
   const token = String(header || '').replace(/^Bearer\s+/i, '');
+  endIfIdle();
   const stored = settings.get('mcpTokenHash');
   if (!stored || !token.startsWith('ss_')) return false;
   const a = Buffer.from(sha256(token)), b = Buffer.from(stored);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  const today = dayOf(Date.now());
+  if (settings.get('mcpTokenLastUsed') !== today) settings.set('mcpTokenLastUsed', today);
+  return true;
 }
 
 
@@ -676,4 +697,4 @@ const connectRouter = express.Router();
 connectRouter.all('/:token', guard(req => req.params.token), body, (req, res, next) => handle(req, res).catch(next));
 connectRouter.use(bodyErrors);
 
-module.exports = { router, connectRouter, tokenStatus, createToken, revokeToken };
+module.exports = { router, connectRouter, tokenStatus, createToken, revokeToken, tokenOk };

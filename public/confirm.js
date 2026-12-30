@@ -2,13 +2,15 @@
 // own confirm(). Buttons, Enter and Escape work everywhere; on a touch screen the
 // card can also be swiped right to go ahead or left to cancel.
 //   await confirmAction({ title, text, confirm: 'Delete', danger: true }) → true | false
+// With `option` (a label) the card also has a switch, off at first, and going
+// ahead resolves to { option: true | false } instead of true.
 
 const SWIPE_SHARE = 0.32;   // of the card's width, to count as a choice
 const FLICK_SPEED = 0.6;    // px per ms: a quick flick counts even if short
 
 let open = null;            // only one at a time
 
-export function confirmAction({ title, text = '', confirm = 'Continue', cancel = 'Cancel', danger = false } = {}) {
+export function confirmAction({ title, text = '', confirm = 'Continue', cancel = 'Cancel', danger = false, option = '' } = {}) {
   if (open) open.settle(false);
   return new Promise(resolve => {
     const returnFocus = document.activeElement;
@@ -20,6 +22,7 @@ export function confirmAction({ title, text = '', confirm = 'Continue', cancel =
         <span class="confirm-tint confirm-tint-no" aria-hidden="true"></span>
         <h2 id="confirm-title"></h2>
         <p id="confirm-text"></p>
+        <label class="switch confirm-option"><input type="checkbox" /><span class="switch-track" aria-hidden="true"></span><span class="switch-text"></span></label>
         <div class="confirm-actions">
           <button type="button" class="btn btn-ghost" data-answer="no"></button>
           <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-answer="yes"></button>
@@ -32,6 +35,9 @@ export function confirmAction({ title, text = '', confirm = 'Continue', cancel =
     layer.querySelector('[data-answer="no"]').textContent = cancel;
     layer.querySelector('[data-answer="yes"]').textContent = confirm;
     layer.querySelector('.confirm-hint span:last-child').textContent = `${confirm} →`;
+    const optionBox = layer.querySelector('.confirm-option input');
+    layer.querySelector('.confirm-option .switch-text').textContent = option;
+    if (!option) layer.querySelector('.confirm-option').remove();
     if (!text) layer.querySelector('#confirm-text').remove();
     document.body.appendChild(layer);
     void layer.offsetWidth;   // lay it out closed first, so opening animates
@@ -48,7 +54,7 @@ export function confirmAction({ title, text = '', confirm = 'Continue', cancel =
       layer.classList.add('is-closing');
       setTimeout(() => layer.remove(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260);
       returnFocus?.focus?.();
-      resolve(answer);
+      resolve(answer && option ? { option: optionBox.checked } : answer);
     };
     open = { settle };
 
@@ -62,10 +68,11 @@ export function confirmAction({ title, text = '', confirm = 'Continue', cancel =
       if (e.key === 'Escape') { e.preventDefault(); settle(false); }
       else if (e.key === 'Enter' && !e.target.closest?.('[data-answer="no"]')) { e.preventDefault(); settle(true); }
       else if (e.key === 'Tab') {
-        // keep focus on the two buttons
-        const [no, yes] = card.querySelectorAll('[data-answer]');
-        if (e.shiftKey && document.activeElement === no) { e.preventDefault(); yes.focus(); }
-        else if (!e.shiftKey && document.activeElement === yes) { e.preventDefault(); no.focus(); }
+        // keep focus on the switch, if there is one, and the two buttons
+        const stops = [...card.querySelectorAll('input, [data-answer]')];
+        const first = stops[0], last = stops.at(-1);
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       }
     };
     document.addEventListener('keydown', onKey, true);
@@ -75,7 +82,7 @@ export function confirmAction({ title, text = '', confirm = 'Continue', cancel =
     // ── swiping ─────────────────────────────────────────────────────────────
     let start = null;
     card.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'mouse' || e.target.closest('button')) return;
+      if (e.pointerType === 'mouse' || e.target.closest('button, label')) return;
       start = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, dx: 0 };
     });
     card.addEventListener('pointermove', e => {
