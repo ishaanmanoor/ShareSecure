@@ -612,6 +612,8 @@ test('tokens: anonymous uploads and sends, each token once, within the daily lim
   assert.equal(typeof await getToken('upload'), 'string');
   assert.equal(typeof await getToken('upload'), 'string');
   assert.equal((await getToken('upload')).status, 429);
+  // a kind that isn't one of the two gets nothing, whatever it's called
+  for (const kind of ['constructor', 'toString', '__proto__', ['send'], undefined]) assert.equal((await getToken(kind)).status, 400, String(kind));
   // and the signed-in way counts the tokens too
   const form = new FormData(); form.set('file', new File(['x'], 'x.txt')); form.set('expires_hours', '1');
   assert.equal((await uploadHandler(context('/api/upload', { user: 'bob', body: form }))).status, 429);
