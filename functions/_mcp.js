@@ -448,7 +448,8 @@ export async function redeemTicket(ticket, context) {
 
   const row = (await db.execute({ sql: 'SELECT user_id, options FROM mcp_tickets WHERE ticket_hash = ?', args: [hash] })).rows[0];
   if (!row) return gone();
-  const user = (await db.execute({ sql: 'SELECT id, username FROM users WHERE id = ?', args: [row.user_id] })).rows[0];
+  await ensureUserColumns(db);
+  const user = (await db.execute({ sql: 'SELECT id, username, session_epoch FROM users WHERE id = ?', args: [row.user_id] })).rows[0];
   if (!user) {
     await db.execute({ sql: 'DELETE FROM mcp_tickets WHERE ticket_hash = ?', args: [hash] }).catch(() => {});
     return Response.json({ error: 'Account not found' }, { status: 404 });
@@ -468,7 +469,7 @@ export async function redeemTicket(ticket, context) {
   let result;
   try {
     const opts = JSON.parse(await decryptStr(row.options, null, env, 'mcpticket:' + hash));
-    result = await upload({ userId: Number(user.id), username: user.username }, file, { note: '', private: true, ...opts }, context);
+    result = await upload({ userId: Number(user.id), username: user.username, epoch: Number(user.session_epoch) || 0 }, file, { note: '', private: true, ...opts }, context);
   } catch (err) {
     console.error('ticket upload failed', err);
     await release();
