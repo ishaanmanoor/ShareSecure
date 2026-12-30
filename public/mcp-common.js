@@ -203,6 +203,10 @@ export const answerTool = {
   annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
 };
 
+// What one file request can take. The website, the API and assistants share these.
+export const REQUEST_MAX_FILES = 20;
+export const REQUEST_MAX_DAYS = 30;
+
 export const requestTool = description => ({
   name: 'request_file',
   title: 'Ask someone for a file',
@@ -212,8 +216,8 @@ export const requestTool = description => ({
     required: ['label'],
     properties: {
       label: { type: 'string', maxLength: 300, description: 'What the user is asking for, shown to the person sending it, e.g. "Your signed lease".' },
-      hours: { type: 'number', description: 'How long the link takes files, 1 to 720 hours. Default 72.' },
-      max_files: { type: 'integer', minimum: 1, maximum: 20, description: 'How many files it takes. Default 5.' },
+      hours: { type: 'integer', minimum: 1, maximum: REQUEST_MAX_DAYS * 24, description: `How long the link takes files, 1 to ${REQUEST_MAX_DAYS * 24} hours. Default 72.` },
+      max_files: { type: 'integer', minimum: 1, maximum: REQUEST_MAX_FILES, description: `How many files it takes, 1 to ${REQUEST_MAX_FILES}. Default 5.` },
     },
   },
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

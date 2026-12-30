@@ -1098,6 +1098,28 @@ test('file requests: anyone can send through the link, only the owner can open i
   assert.equal((await requestCall([id])).status, 404);
 });
 
+test('file requests: a custom time and number of files work up to the cap, and nothing past it', async () => {
+  clearRequests();
+  const key = sealed.newFileKey();
+  const sealedParts = { label: await sealed.lockText(key, 'Receipts', 'request'), owner_box: await sealed.sealKey(keyPairs.alice.publicKey, key) };
+  const ask = limits => requestCall([], { user: 'alice', method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...sealedParts, ...limits }) });
+  for (const limits of [{ max_files: 7, hours: 5 }, { max_files: 20, hours: 720 }]) {
+    const made = await ask(limits);
+    assert.equal(made.status, 200, await made.clone().text());
+    const { id, expires_at } = await made.json();
+    assert.equal((await (await requestCall([id])).json()).remaining, limits.max_files);
+    assert(Math.abs(Date.parse(expires_at) - Date.now() - limits.hours * 3600_000) < 60_000);
+  }
+  for (const limits of [{ max_files: 21 }, { max_files: 500 }, { max_files: 0 }, { max_files: -1 }, { max_files: 2.5 }, { max_files: '5' }, { hours: 721 }, { hours: 0 }, { hours: 1.5 }, { hours: 1e9 }]) {
+    const refused = await ask(limits);
+    assert.equal(refused.status, 400, JSON.stringify(limits));
+    assert.match((await refused.json()).error, 'hours' in limits ? /1 hour to 30 days/ : /1 to 20 files/);
+  }
+  assert.equal((await (await requestCall([], { user: 'alice' })).json()).requests.length, 2);
+  const token = await mcp.createToken(1, env);
+  assert((await rpc(token, 'request_file', { label: 'Too many', max_files: 100 })).isError);
+});
+
 test('file requests from assistants: hosted and local both make a link sealed to the owner’s own key', async () => {
   clearRequests();
   const token = await mcp.createToken(1, env);
