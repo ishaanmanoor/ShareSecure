@@ -67,6 +67,12 @@ export async function onRequest(context) {
     }
 
     if (route === 'tokens' && !id && (method === 'GET' || method === 'POST')) {
+      // "nobody": no send tokens. (Under "approve" the server can't tell who a
+      // token is for: the list of people is sealed.)
+      if (method === 'POST' && (await agentRules(user.userId, env)).mode === 'nobody') {
+        const { kind } = (await request.clone().json().catch(() => null)) || {};
+        if (kind === 'send') return fail('This account doesn’t let assistants send files to people. That can be changed on the website: account menu → Connect an AI assistant.', 403);
+      }
       return relay(context, user, '/api/tokens', method === 'GET' ? tokensApi.onRequestGet : tokensApi.onRequestPost);
     }
     if (route === 'vault' && !id && (method === 'GET' || method === 'PUT')) {

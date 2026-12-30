@@ -834,6 +834,22 @@ test('attack: under "ask first", an assistant’s send waits sealed to the owner
   await agent.setAgentRules(1, env, { mode: 'anyone' });
 });
 
+test('attack: with sends set to "nobody", an assistant’s token gets no send tokens, but can still share', async () => {
+  freshDay();
+  const token = await mcp.createToken(1, env);
+  const ask = kind => agentApi({ ...context('/api/agent/tokens', { user: null, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, blinded: sealed.toB64url(new Uint8Array(256).fill(1)) }) }), params: { path: ['tokens'] } });
+  await agent.setAgentRules(1, env, { mode: 'nobody' });
+  assert.equal((await ask('send')).status, 403);
+  assert.equal((await ask('upload')).status, 200);
+  assert.equal((await ask(['send'])).status, 400);
+  // the owner's own browser isn't an assistant
+  assert.equal(typeof await tokenFor('alice', 'send'), 'string');
+  for (const mode of ['approve', 'anyone']) {
+    await agent.setAgentRules(1, env, { mode });
+    assert.equal((await ask('send')).status, 200, mode);
+  }
+});
+
 test('a send that hits a passing error is retried, and one that keeps failing says why', async () => {
   freshDay(); clearRequests();
   const token = await mcp.createToken(1, env);
