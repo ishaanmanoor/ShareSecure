@@ -38,7 +38,7 @@ It asks for your username and password, signs in without sending the password (O
 
 | Tool | |
 |---|---|
-| `share_file` | Share a file by path (PDF, DOCX, PNG, JPG, UTF-8 .txt/.md/.csv; up to 10 MB). Never from `~/.ssh`, `~/.aws`, `~/.gnupg` and other key folders. |
+| `share_file` | Share a file by path (documents, images, video, audio, archives and text; up to 10 MB). Never from `~/.ssh`, `~/.aws`, `~/.gnupg` and other key folders. |
 | `share_text` | Share text the assistant wrote as .md, .txt or .csv. |
 | `send_share` | Send a live share to usernames by id. The key is opened and resealed here. |
 | `list_shares`, `delete_share` | Your live shares. |
