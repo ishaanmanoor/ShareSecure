@@ -9,7 +9,7 @@
 // with their delete keys and warns them. Nothing ties a tombstone to an account.
 import { getDb, migrateOnce, sha256, deleteBranch, dataIdOf } from './_turso.js';
 
-const KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+export const KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 const nowIso = () => new Date().toISOString();
 
 async function ensureTable(db) {

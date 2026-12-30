@@ -95,7 +95,7 @@ Anyone with a link knows its computer's id, so the relay keeps them from crowdin
 
 **Everything else**
 
-- Links on the website expire after 1 minute to 10 days; on your own computer they can last until you delete them. An expired link stops working at once. On the website its file is erased at the next cleanup, which runs on every upload and whenever a link is opened.
+- Links on the website expire after 1 minute to 10 days; on your own computer they can last until you delete them. An expired link stops working at once. On the website its file is erased at the next cleanup, which runs on every upload, whenever a link is opened, and [every hour](../.github/workflows/cleanup.yml) even when nobody visits. The hourly one also clears old sign-in counts, unfinished uploads from assistants, spent tokens and other records past their time.
 - Files that aren't end to end (from older versions, or shared by an assistant through ShareSecure's servers) are still encrypted on the server, each with its own key.
 - The self-hosted server checks file types by their contents. Files an assistant shares through it have author and editing metadata stripped from PDF and Office files before they're locked; files you share from the page are locked in your browser first, so the server can't strip (or read) them.
 - Pages send `noindex`, `no-store` and `frame-ancestors 'none'`; only the about page and the public guides and comparisons (`/about`, `/guides`, `/compare`) can be indexed, and they hold nothing private. There are no analytics.

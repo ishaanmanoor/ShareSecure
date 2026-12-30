@@ -1399,6 +1399,71 @@ test('key log: proofs match a tree built the slow way, for every size and positi
   assert(!(await kt.verifyConsistency(10, leaves[0], 33, root, await kt.consistencyProof(10, 33, range))));
 });
 
+test('the hourly cleanup erases everything past its time, and nothing else', async () => {
+  const cleanup = (await load('api/cleanup.js')).onRequestPost;
+  const run = ip => cleanup(context('/api/cleanup', { user: null, headers: { 'CF-Connecting-IP': ip } }));
+  for (const [file, setUp] of [['_mcp.js', 'tokenStatus'], ['_burn.js', 'wasBurned'], ['_agent.js', 'forgetHeld'], ['_requests.js', 'ensureRequestTables'], ['_tokens.js', 'ensureTokenTables'], ['_auth.js', 'ensureAuthTables']]) {
+    const m = await load(file);
+    await (setUp === 'tokenStatus' || setUp === 'forgetHeld' ? m[setUp](-1, env) : m[setUp](api.getDb(env), 'x'));
+  }
+  // a row with these values, and something in every other column that needs it
+  const put = (table, values) => {
+    const all = db.prepare(`PRAGMA table_info(${table})`).all();
+    assert(all.length, `${table} exists`);
+    const row = { ...values };
+    for (const c of all) if (!(c.name in row) && (c.notnull && c.dflt_value === null)) row[c.name] = /INT/.test(c.type) ? 987654 : 'x';
+    db.prepare(`INSERT INTO ${table} (${Object.keys(row)}) VALUES (${Object.keys(row).map(() => '?')})`).run(...Object.values(row));
+  };
+  const HOUR = 3600 * 1000, DAY = 24 * HOUR;
+  const iso = ms => new Date(Date.now() + ms).toISOString(), day = Math.floor(Date.now() / DAY);
+  // table, the column that names the row, the column with its date, past it, not yet
+  const cases = [
+    ['files', 'short_id', 'expires_at', iso(-1000), iso(HOUR)],
+    ['file_requests', 'id', 'expires_at', iso(-1000), iso(HOUR)],
+    ['agent_held', 'id', 'expires_at', iso(-1000), iso(HOUR)],
+    ['mcp_tickets', 'ticket_hash', 'expires_at', iso(-1000), iso(HOUR)],
+    ['mcp_uploads', 'upload_hash', 'expires_at', iso(-1000), iso(HOUR)],
+    ['burned_links', 'short_id', 'burned_at', iso(-31 * DAY), iso(-29 * DAY)],
+    ['send_log', 'sender_tag', 'sent_at', iso(-25 * HOUR), iso(-23 * HOUR)],
+    ['login_attempts', 'key', 'first_at', Date.now() - 16 * 60 * 1000, Date.now() - 14 * 60 * 1000],
+    ['login_used', 'proof', 'at', Date.now() - 3 * 60 * 1000, Date.now() - 60 * 1000],
+    ['token_spent', 'nonce', 'day', day - 3, day - 1],
+    ['token_issued', 'account', 'day', day - 3, day],
+  ];
+  for (const [table, name, date, past, later] of cases) {
+    put(table, { [name]: 'cleanup-past', [date]: past });
+    put(table, { [name]: 'cleanup-later', [date]: later });
+  }
+  // the pieces of an unfinished upload go with it
+  for (const upload_hash of ['cleanup-past', 'cleanup-later']) put('mcp_upload_chunks', { upload_hash, idx: 0 });
+  // assistant tokens: only ones nobody has used for 90 days, counted from when uses were first written down
+  for (const [user_id, created_at, last_used] of [[9001, '2026-01-01T00:00:00.000Z', null], [9002, '2026-01-01T00:00:00.000Z', '2027-06-01']]) put('api_tokens', { user_id, token_hash: 'cleanup-' + user_id, created_at, last_used });
+  const tokensLeft = () => db.prepare('SELECT user_id FROM api_tokens WHERE user_id > 9000 ORDER BY 1').all().map(r => r.user_id);
+
+  const res = await run('198.51.100.77');
+  assert.equal(res.status, 200, await res.clone().text());
+  for (const [table, name] of [...cases, ['mcp_upload_chunks', 'upload_hash']]) {
+    assert.deepEqual(db.prepare(`SELECT ${name} AS n FROM ${table} WHERE ${name} LIKE 'cleanup-%'`).all().map(r => r.n), ['cleanup-later'], table);
+  }
+  assert.deepEqual(tokensLeft(), [9001, 9002]);
+  const now = Date.now;
+  Date.now = () => Date.parse('2027-07-01T00:00:00Z');
+  try { await (await load('_mcp.js')).endIdleTokens(env); } finally { Date.now = now; }
+  assert.deepEqual(tokensLeft(), [9002]);
+
+  // one part failing is reported, and doesn't stop the rest
+  put('login_used', { proof: 'cleanup-past', at: 0 });
+  sqlFailures.push({ match: /DELETE FROM files/, times: 1 });
+  assert.equal((await run('198.51.100.77')).status, 500);
+  assert(!db.prepare("SELECT 1 FROM login_used WHERE proof = 'cleanup-past'").get());
+  // anyone can call it, but not endlessly
+  let last;
+  for (let i = 0; i < 20; i++) last = await run('198.51.100.77');
+  assert.equal(last.status, 429);
+  for (const [table, name] of [...cases, ['mcp_upload_chunks', 'upload_hash']]) db.exec(`DELETE FROM ${table} WHERE ${name} LIKE 'cleanup-%'`);
+  db.exec('DELETE FROM api_tokens WHERE user_id > 9000; DELETE FROM login_attempts');
+});
+
 test('a brand new database: the key log, tokens and an upload work without any setup', async () => {
   // a second copy of the API, which hasn't set up any tables yet
   const fresh = path.join(temp, 'fresh');
@@ -1409,6 +1474,9 @@ test('a brand new database: the key log, tokens and an upload work without any s
   let calls = 0;
   global.fetch = async (url, options) => { calls++; return answer(empty, JSON.parse(options.body).requests[0].stmt); };
   try {
+    const clean = await (await loadFresh('api/cleanup.js')).onRequestPost(context('/api/cleanup', { user: null, headers: { 'CF-Connecting-IP': '198.51.100.78' } }));
+    assert.equal(clean.status, 200);
+    assert(calls < 40, `the cleanup made ${calls} database calls`);
     const log = await (await loadFresh('api/transparency.js')).onRequestGet(context('/api/transparency', { user: null, method: 'GET' }));
     assert.equal(log.status, 200); assert.equal((await log.json()).size, 0);
     empty.exec("INSERT INTO users (id, username, access_code) VALUES (1, 'alice', 'test')");

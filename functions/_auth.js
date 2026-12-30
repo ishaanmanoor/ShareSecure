@@ -14,7 +14,7 @@ import { toB64url, fromB64url, join, randomBytes, isPublicKey, isSealed } from '
 const subtle = crypto.subtle;
 const utf8 = new TextEncoder();
 const ECDH = { name: 'ECDH', namedCurve: 'P-256' };
-const LOGIN_TTL_MS = 2 * 60 * 1000;   // time between the two halves of a sign-in
+export const LOGIN_TTL_MS = 2 * 60 * 1000;   // time between the two halves of a sign-in
 
 // New names stick to a small set of characters, so look-alikes such as
 // "alice" in Cyrillic can't pass for someone else.
@@ -41,7 +41,7 @@ export const ensureAuthTables = db => migrateOnce('auth', db, [
 // addresses. A browser that has signed in to the account before gets 10 tries
 // of its own instead, so guesses from elsewhere never lock it out. IP
 // addresses are only stored as a keyed hash.
-const WINDOW_MS = 15 * 60 * 1000;
+export const WINDOW_MS = 15 * 60 * 1000;
 const LIMITS = { userFromIp: 10, ip: 20, user: 100 };
 
 // known: the id from knownBrowser, once it's been checked
@@ -280,7 +280,7 @@ export async function sessionFor(user, env) {
 // so each address gets a limit too, in the same 15-minute windows as sign-in:
 // nobody can hammer them to hunt for links, pile up rows or use up the site's
 // requests. Generous enough for an office behind one address.
-export const PUBLIC_LIMITS = { lookup: 600, alive: 200, reshare: 60, request: 60, delete: 300, annotations: 1200 };
+export const PUBLIC_LIMITS = { lookup: 600, alive: 200, reshare: 60, request: 60, delete: 300, annotations: 1200, cleanup: 20 };
 
 // → a 429 Response once this address is past the limit, or null to go on.
 // Requests with no address (an assistant's call passed on inside the server) aren't counted.

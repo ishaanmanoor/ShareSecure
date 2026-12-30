@@ -1,0 +1,19 @@
+# Erases expired files on the website every hour, even when nobody visits
+# (functions/api/cleanup.js). An expired link stops working at once either way.
+# GitHub can start a scheduled run late, and pauses schedules in a repository
+# with no activity for 60 days; the site also cleans up whenever it's used.
+name: Erase expired files
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -sS --fail-with-body --retry 3 --retry-all-errors --retry-delay 20 --max-time 60 -X POST https://sharesecure-du8.pages.dev/api/cleanup
