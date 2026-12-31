@@ -6,6 +6,9 @@ name: Desktop app
 on:
   push:
     tags: ['v*']
+  # builds the installers without publishing them, so a broken build shows before a release
+  pull_request:
+    paths: [package.json, package-lock.json, 'desktop/**', .github/workflows/desktop.yml]
   workflow_dispatch:
     inputs:
       tag:
@@ -27,7 +30,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       # whether Windows signing is set up. The token itself goes to the signing step only
-      WINDOWS_SIGNING: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+      WINDOWS_SIGNING: ${{ github.event_name != 'pull_request' && secrets.SIGNPATH_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v7
 
