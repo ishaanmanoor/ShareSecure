@@ -1000,7 +1000,7 @@ async function callTool(name, args, user, context) {
     const files = (await inboxFiles(user, context)).map(({ sealed_name, sealed_note, inbox_key, ...f }) => f);
     if (!files.length) return { text: 'Nothing has been sent to this account.', data: { files } };
     const hidden = files.some(f => f.private)
-      ? '\nPrivate files open on the website, or with the local ShareSecure MCP server (npx sharesecure-mcp) once it’s linked to the account.'
+      ? '\nPrivate files open on the website, or with the local ShareSecure MCP server (npx @ishaanmanoor/sharesecure-mcp) once it’s linked to the account.'
       : '';
     return { text: files.map(inboxLine).join('\n') + hidden, data: { files } };
   }

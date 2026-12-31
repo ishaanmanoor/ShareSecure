@@ -59,14 +59,14 @@ export function makeTools({ api, store, copy, reveal = false, allowAnyPath = fal
     }
     const id = store.identity();
     if (id && lower(id.username) !== lower(me.username)) {
-      throw new Error(`This computer is linked to @${id.username}, but the token is @${me.username}’s. Run \`npx sharesecure-mcp link\` again as @${me.username}.`);
+      throw new Error(`This computer is linked to @${id.username}, but the token is @${me.username}’s. Run \`npx @ishaanmanoor/sharesecure-mcp link\` again as @${me.username}.`);
     }
     return me;
   }
 
   async function needKey() {
     const key = await store.privateKey();
-    if (!key) throw new Error('This needs the account’s key on this computer. Ask the user to run `npx sharesecure-mcp link` in a terminal once (it asks for their ShareSecure password there, never in the chat).');
+    if (!key) throw new Error('This needs the account’s key on this computer. Ask the user to run `npx @ishaanmanoor/sharesecure-mcp link` in a terminal once (it asks for their ShareSecure password there, never in the chat).');
     return key;
   }
 
@@ -202,7 +202,7 @@ export function makeTools({ api, store, copy, reveal = false, allowAnyPath = fal
     store.write('kt.json', logged.head);
     const known = store.contact(username);
     if (known && known !== pub) {
-      return { reason: `Their security code has changed, so nothing was sent. The user should check @${username}’s code with them, then run \`npx sharesecure-mcp trust ${username}\`.` };
+      return { reason: `Their security code has changed, so nothing was sent. The user should check @${username}’s code with them, then run \`npx @ishaanmanoor/sharesecure-mcp trust ${username}\`.` };
     }
     if (!known) store.rememberContact(username, pub);
     return { sealed: await sealKey(pub, fileKey) };
@@ -316,7 +316,7 @@ export function makeTools({ api, store, copy, reveal = false, allowAnyPath = fal
     if (!id) throw new Error('id is required (from list_shares or a share tool).');
     if (!toRecipients(args.send_to).length) throw new Error('send_to needs at least one ShareSecure username.');
     const found = (await allShares()).find(s => s.id === id);
-    if (!found) throw new Error(`No live share with id ${id} that this computer can open. Shares made elsewhere show up here once the computer is linked (npx sharesecure-mcp link).`);
+    if (!found) throw new Error(`No live share with id ${id} that this computer can open. Shares made elsewhere show up here once the computer is linked (npx @ishaanmanoor/sharesecure-mcp link).`);
     if (!found.key) throw new Error('That share isn’t end-to-end encrypted, or its key isn’t available here, so it can’t be sent anonymously. Send it from the website.');
     if (!found.delete_token) throw new Error('That share’s delete key isn’t available here, so it can’t be sent anonymously. Send it from the website.');
     return { id, expires_at: found.expires_at, private: true, ...(await sendTo(id, found.key, found.delete_token, args.send_to, args.note, found.name)) };
