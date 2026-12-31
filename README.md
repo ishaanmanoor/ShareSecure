@@ -71,7 +71,7 @@ Your ShareSecure account is the website; the desktop app is ShareSecure running 
 **AI assistants** ([setup](#ai-assistants-mcp))
 
 - Claude Code, Codex, the Claude app, ChatGPT and other MCP clients can share text and files, send them to people, list and delete shares, read your inbox and make file request links.
-- **On your own computer** (`npx sharesecure-mcp`), files are encrypted there, neither the assistant nor ShareSecure ever sees a key, and links go to your clipboard.
+- **On your own computer** (`npx @ishaanmanoor/sharesecure-mcp`), files are encrypted there, neither the assistant nor ShareSecure ever sees a key, and links go to your clipboard.
 - **Assistants ask first.** A send to someone not on your list waits for your OK, so an assistant tricked by a web page or email can't send your files to a stranger.
 
 **Apps and hosting**
@@ -124,8 +124,8 @@ Assistant shares are stored end-to-end encrypted by default: ShareSecure's serve
 [`sharesecure-mcp`](packages/sharesecure-mcp) runs on your computer as a local MCP server. It encrypts files there with the same code the website runs, so ShareSecure only ever gets sealed boxes, and uploads and sends them with anonymous tokens like the website does, so ShareSecure can't tell they came from you. It puts each link on your clipboard (and in *Your shares*) instead of handing it to the assistant. Needs Node.js 20 or later.
 
 ```bash
-claude mcp add sharesecure-local --env SHARESECURE_TOKEN=ss_your_token -- npx -y sharesecure-mcp
-npx -y sharesecure-mcp link   # once, so it can open files sent to you; asks for your password in the terminal
+claude mcp add sharesecure-local --env SHARESECURE_TOKEN=ss_your_token -- npx -y @ishaanmanoor/sharesecure-mcp
+npx -y @ishaanmanoor/sharesecure-mcp link   # once, so it can open files sent to you; asks for your password in the terminal
 ```
 
 Its tools: `share_file` (by path), `share_text`, `send_share` (by id: the key is resealed locally), `list_shares`, `delete_share`, `list_inbox`, `answer_request`, `open_inbox_file` (decrypts and saves a file someone sent you), `request_file` and `security_code`. `SHARESECURE_LINKS=show` hands links to the assistant instead. See [its README](packages/sharesecure-mcp/README.md).

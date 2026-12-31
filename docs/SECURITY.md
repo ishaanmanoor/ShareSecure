@@ -135,7 +135,7 @@ These deter casual copying. The watermark is what makes a leak traceable.
 ## What's left
 
 - **Anyone with the whole link** (and the passcode, if there is one) can open the file until it expires. For anything that matters, add a passcode, send it to a username, or turn on "Only people signed in".
-- **The local MCP server keeps your private key on disk** once you run `link` (in `~/.sharesecure`, readable by you only on macOS and Linux; on Windows it relies on your user folder's permissions). Run `npx sharesecure-mcp unlink` to remove it.
+- **The local MCP server keeps your private key on disk** once you run `link` (in `~/.sharesecure`, readable by you only on macOS and Linux; on Windows it relies on your user folder's permissions). Run `npx @ishaanmanoor/sharesecure-mcp unlink` to remove it.
 - **The site check proves what the server sends to whoever checks**, not that it sends everyone the same page: a server targeting one person could still give them different code. The desktop app avoids that (it runs its own copy), and a browser-side check (like WEBCAT) is the next step.
 - **The website itself is still served by the server.** In a browser, you trust the page you load. The desktop app doesn't have this problem.
 - **The server knows who a file was sent to, and when.** It doesn't know who sent it.
