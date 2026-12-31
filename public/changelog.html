@@ -33,6 +33,33 @@
 
     <div class="timeline">
 
+      <!-- v1.30.0 -->
+      <section class="release latest">
+        <div class="release-header">
+          <span class="release-version">v1.30.0</span>
+          <span class="release-date">December 2026</span>
+          <span class="status-badge">Latest</span>
+        </div>
+        <div class="release-body">
+          <div class="change-group">
+            <h3>Security</h3>
+            <ul class="change-list">
+              <li><strong>Uploads and sends use separate keys</strong> The anonymous tokens for sending a file to someone are getting a signing key of their own, so one kind can never be used as the other. Desktop apps and copies of <code>sharesecure-mcp</code> from before this release will need this update to keep sending to people.</li>
+              <li><strong>Stricter about anonymous tokens</strong> The app checks the date on each token it’s given, so a dishonest server couldn’t use the date to recognise yours later.</li>
+              <li><strong>Old assistant connections end by themselves</strong> On your own computer too, a connection nobody has used for 90 days stops working.</li>
+              <li><strong>Updated building blocks</strong> Electron and other parts with published security advisories are up to date.</li>
+            </ul>
+          </div>
+          <div class="change-group">
+            <h3>Changed</h3>
+            <ul class="change-list">
+              <li><strong>Room to breathe</strong> Pages use the full width of the screen, and Settings spreads out into columns. Corner brackets now show on the home page only, unless you turn them on everywhere in Settings.</li>
+              <li><strong>A new name for the assistant server on your computer</strong> It’s now <code>@ishaanmanoor/sharesecure-mcp</code>. The old <code>sharesecure-mcp</code> gets no more updates, so put the new name in your assistant’s settings. Your link to your account stays.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
       <!-- website, December 30, 2026 -->
       <section class="release">
         <div class="release-header">
@@ -64,11 +91,10 @@
       </section>
 
       <!-- v1.29.1 -->
-      <section class="release latest">
+      <section class="release">
         <div class="release-header">
           <span class="release-version">v1.29.1</span>
           <span class="release-date">December 2026</span>
-          <span class="status-badge">Latest</span>
         </div>
         <div class="release-body">
           <div class="change-group">
