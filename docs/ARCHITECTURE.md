@@ -271,8 +271,8 @@ When the user says **"push"**, do the whole release:
    features, patch for fixes.
 3. Add a `<section class="release latest">` entry at the top of
    `public/changelog.html` and remove `latest` + the badge from the previous one.
-   If `packages/sharesecure-mcp` changed, bump its version too; it's published
-   to npm by hand (`cd packages/sharesecure-mcp && npm publish`).
+   If `packages/sharesecure-mcp` changed, bump its version too; the tag
+   publishes it to npm (`publish-mcp.yml`, trusted publishing, no token).
 4. Commit (one-line message, no AI attribution), push `main`, push tag
    `vX.Y.Z`, `gh release create vX.Y.Z --title vX.Y.Z --notes "…"`.
 5. Pushing `main` deploys what changed, from GitHub Actions:

@@ -1,0 +1,37 @@
+# Publishes packages/sharesecure-mcp to npm on a release tag (or by hand) when
+# its version isn't there yet. npm trusts this workflow by its file name, so
+# there's no npm token to keep: rename it and publishing stops working.
+name: Publish the npm package
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # how npm knows it's this workflow
+
+concurrency: publish-mcp
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/sharesecure-mcp
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # npm 11.5.1 or later
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: |
+          spec=$(node -p "const p = require('./package.json'); p.name + '@' + p.version")
+          if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then
+            echo "$spec is already on npm"
+          else
+            npm publish
+          fi
