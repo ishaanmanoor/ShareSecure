@@ -90,19 +90,19 @@ async function link() {
   console.error(`\nLinked as @${done.username || username}. Your key is in ${store.dir} (readable by you only).`);
   console.error(`Your security code: ${await lib.sealed.fingerprint(done.publicKey)}`);
   console.error('It should match the one on the website (account menu → Security code).');
-  console.error('Run `npx sharesecure-mcp unlink` to take the key off this computer.');
+  console.error('Run `npx @ishaanmanoor/sharesecure-mcp unlink` to take the key off this computer.');
 }
 
 async function status() {
   const id = store.identity();
   console.error(id
     ? `Linked to @${id.username} at ${id.url} since ${id.linkedAt}.\nSecurity code: ${await lib.sealed.fingerprint(id.publicKey)}`
-    : 'Not linked. Shares still work; run `npx sharesecure-mcp link` to open files sent to you and resend shares.');
+    : 'Not linked. Shares still work; run `npx @ishaanmanoor/sharesecure-mcp link` to open files sent to you and resend shares.');
   console.error(`Links go to: ${process.env.SHARESECURE_LINKS === 'show' ? 'the assistant' : 'your clipboard'}`);
 }
 
 async function trust(username) {
-  if (!username) throw new Error('Usage: npx sharesecure-mcp trust <username>');
+  if (!username) throw new Error('Usage: npx @ishaanmanoor/sharesecure-mcp trust <username>');
   const name = username.replace(/^@/, '');
   const pub = await makeApi({ url, token: '' }).publicKey(name);
   if (!pub) throw new Error(`@${name} has no key.`);

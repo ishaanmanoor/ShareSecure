@@ -432,9 +432,9 @@
           <div class="mcp-panel hidden" data-panel="local" role="tabpanel">
             <p class="field-hint">The most private way. Files are encrypted on your computer before they’re uploaded, and links go to your clipboard instead of the chat, so neither the assistant nor ShareSecure ever sees a key. It needs Node.js 20 or later. For Claude Code, run:</p>
             <div class="code-box"><code id="mcp-local"></code><button class="btn btn-ghost btn-copy" data-copy="mcp-local">Copy</button></div>
-            <p class="field-hint">For other assistants, run <code>npx -y sharesecure-mcp</code> as a local (stdio) MCP server with <code>SHARESECURE_TOKEN</code> set to your token.</p>
+            <p class="field-hint">For other assistants, run <code>npx -y @ishaanmanoor/sharesecure-mcp</code> as a local (stdio) MCP server with <code>SHARESECURE_TOKEN</code> set to your token.</p>
             <p class="field-hint">Then run this once in a terminal, so your assistant can open files people send you and resend your shares. It asks for your password there, never in the chat, and keeps your key on this computer only:</p>
-            <div class="code-box"><code id="mcp-local-link">npx -y sharesecure-mcp link</code><button class="btn btn-ghost btn-copy" data-copy="mcp-local-link">Copy</button></div>
+            <div class="code-box"><code id="mcp-local-link">npx -y @ishaanmanoor/sharesecure-mcp link</code><button class="btn btn-ghost btn-copy" data-copy="mcp-local-link">Copy</button></div>
           </div>
 
           <div class="mcp-panel hidden" data-panel="claude-app" role="tabpanel">

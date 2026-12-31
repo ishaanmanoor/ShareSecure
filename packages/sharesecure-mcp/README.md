@@ -1,4 +1,4 @@
-# sharesecure-mcp
+# @ishaanmanoor/sharesecure-mcp
 
 A local [MCP](https://modelcontextprotocol.io) server for [ShareSecure](https://sharesecure-du8.pages.dev). Your assistant (Claude Code, Codex, Cursor, any MCP client) shares, sends and receives files, and the encryption happens on your computer:
 
@@ -14,25 +14,25 @@ You need Node.js 20 or later and a connection token: on the ShareSecure website,
 
 ```bash
 # Claude Code
-claude mcp add sharesecure-local --env SHARESECURE_TOKEN=ss_your_token -- npx -y sharesecure-mcp
+claude mcp add sharesecure-local --env SHARESECURE_TOKEN=ss_your_token -- npx -y @ishaanmanoor/sharesecure-mcp
 ```
 
-For other clients, run `npx -y sharesecure-mcp` as a stdio server with `SHARESECURE_TOKEN` in its environment.
+For other clients, run `npx -y @ishaanmanoor/sharesecure-mcp` as a stdio server with `SHARESECURE_TOKEN` in its environment.
 
 Then, once, in a terminal:
 
 ```bash
-npx -y sharesecure-mcp link
+npx -y @ishaanmanoor/sharesecure-mcp link
 ```
 
 It asks for your username and password, signs in without sending the password (OPAQUE), and keeps your account's private key in `~/.sharesecure`, readable by you only. That lets your assistant open files people send you, apply your list of people, and add what it shares to *Your shares* on the website. Sharing works without it, but then every send waits for your approval.
 
 | Command | |
 |---|---|
-| `npx sharesecure-mcp link` | Put your account's key on this computer |
-| `npx sharesecure-mcp unlink` | Take it off again |
-| `npx sharesecure-mcp status` | Which account this computer is linked to, and its security code |
-| `npx sharesecure-mcp trust <username>` | Accept someone's new security code, after checking it with them |
+| `npx @ishaanmanoor/sharesecure-mcp link` | Put your account's key on this computer |
+| `npx @ishaanmanoor/sharesecure-mcp unlink` | Take it off again |
+| `npx @ishaanmanoor/sharesecure-mcp status` | Which account this computer is linked to, and its security code |
+| `npx @ishaanmanoor/sharesecure-mcp trust <username>` | Accept someone's new security code, after checking it with them |
 
 ## Tools
 

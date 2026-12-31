@@ -1266,7 +1266,7 @@ test('attack: the local MCP refuses swapped keys, key folders, and an unlinked o
 
   // without the account's key, it can still share but can't open what was sent
   const unlinked = await localServer(2, 'bob', { linked: false });
-  await assert.rejects(unlinked.tools.call('list_inbox'), /npx sharesecure-mcp link/);
+  await assert.rejects(unlinked.tools.call('list_inbox'), /npx @ishaanmanoor\/sharesecure-mcp link/);
   // a key for one account with another account's token is refused
   const mixed = await localServer(2, 'bob');
   mixed.store.saveIdentity({ url: 'https://sharesecure.test', username: 'alice', publicKey: keyPairs.alice.publicKey, pkcs8: new Uint8Array(await crypto.subtle.exportKey('pkcs8', keyPairs.alice.privateKey)) });

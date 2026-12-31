@@ -1210,7 +1210,7 @@ function renderMcp(state, token) {
   const site = new URL(state.mcpUrl).origin;
   const siteEnv = site === 'https://sharesecure-du8.pages.dev' ? '' : ` --env SHARESECURE_URL=${site}`;
   document.getElementById('mcp-local').textContent =
-    `claude mcp add sharesecure-local --env SHARESECURE_TOKEN=${token}${siteEnv} -- npx -y sharesecure-mcp`;
+    `claude mcp add sharesecure-local --env SHARESECURE_TOKEN=${token}${siteEnv} -- npx -y @ishaanmanoor/sharesecure-mcp`;
 
   // Claude's and ChatGPT's apps connect over the internet, and their connector
   // form only takes a URL, so the token rides in the connector URL

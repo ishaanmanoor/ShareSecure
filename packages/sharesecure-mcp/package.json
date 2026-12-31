@@ -1,5 +1,5 @@
 {
-  "name": "sharesecure-mcp",
+  "name": "@ishaanmanoor/sharesecure-mcp",
   "version": "1.13.2",
   "description": "Local MCP server for ShareSecure: assistants share and receive files end to end encrypted on your own computer, without the file or its key passing through the AI or the server",
   "type": "module",
@@ -29,6 +29,7 @@
   ],
   "author": "Ishaan",
   "license": "MIT",
+  "publishConfig": { "access": "public" },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ishaanmanoor/ShareSecure.git",
