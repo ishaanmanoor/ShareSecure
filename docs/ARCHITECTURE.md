@@ -288,6 +288,11 @@ serves exactly this repo's `public/`, so production is only ever deployed by
 the workflow, never from a laptop (there's deliberately no deploy script in
 package.json).
 
+`statuslite.yml` checks the website, API, key log and relay with StatusLite
+(what it checks is in `statuslite/`) and saves the results on the `status-data`
+branch. `/status` shows them through `/api/status`, so browsers never contact
+GitHub. `pages.yml` puts a copy on GitHub Pages for when the site is down.
+
 ### The repository and its rules
 
 The code lives at **github.com/ishaanmanoor/ShareSecure** (it moved from
