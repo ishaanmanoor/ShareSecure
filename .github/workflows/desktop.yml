@@ -6,6 +6,9 @@ name: Desktop app
 on:
   push:
     tags: ['v*']
+  # builds the installers without publishing them, so a broken build shows before a release
+  pull_request:
+    paths: [package.json, package-lock.json, 'desktop/**', .github/workflows/desktop.yml]
   workflow_dispatch:
     inputs:
       tag:
@@ -27,7 +30,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       # whether Windows signing is set up. The token itself goes to the signing step only
-      WINDOWS_SIGNING: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+      WINDOWS_SIGNING: ${{ github.event_name != 'pull_request' && secrets.SIGNPATH_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -44,7 +47,8 @@ jobs:
       # completely unsigned code and call the app "damaged". Windows is signed
       # after the build (below) and Linux isn't. See docs/SIGNING.md.
       # Missing secrets arrive as empty strings, which electron-builder would read
-      # as a certificate path, so unset them.
+      # as a certificate path, so unset them. Pull requests always sign ad hoc,
+      # which electron-builder only does on them when told to.
       # 7-Zip packs ARM64 Windows code with its ARM64 filter, which the NSIS
       # installer can't unpack: it silently skips every .exe and .dll. BCJ is
       # one it can.
@@ -59,11 +63,11 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           for v in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
-            if [ -z "${!v}" ]; then unset "$v"; fi
+            if [ -z "${!v}" ] || [ "$GITHUB_EVENT_NAME" = pull_request ]; then unset "$v"; fi
           done
           args=()
           if [ -z "${CSC_LINK:-}" ]; then
-            export CSC_IDENTITY_AUTO_DISCOVERY=false
+            export CSC_IDENTITY_AUTO_DISCOVERY=false CSC_FOR_PULL_REQUEST=true
             if [ "$RUNNER_OS" = "macOS" ]; then args+=("-c.mac.identity=-"); fi
           fi
           npx electron-builder --publish never "${args[@]}"

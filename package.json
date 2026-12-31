@@ -1,6 +1,6 @@
 {
   "name": "sharesecure",
-  "version": "1.30.0",
+  "version": "1.30.1",
   "description": "Private, encrypted file sharing — self-hosted edition",
   "main": "desktop/main.js",
   "type": "commonjs",
@@ -37,6 +37,7 @@
     "electron-builder": "^26.18.0"
   },
   "overrides": {
+    "node-gyp": "^13.2.0",
     "tar": "^8.2.3",
     "semver@^7.0.0": "^7.8.6",
     "minimatch@>=7": "^11.0.31"
