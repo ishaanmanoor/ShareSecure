@@ -1,0 +1,48 @@
+# Checks the services in statuslite/statuslite.config.json.
+# Created by "statuslite setup". Docs: https://ishaanmanoor.github.io/StatusLite/docs.html#github-actions
+name: Status page
+
+on:
+  schedule:
+    - cron: '*/5 * * * *' # GitHub's minimum. Runs often start much later than this.
+  workflow_dispatch:
+  push:
+    branches: ['main']
+    paths: ['statuslite/**', '.github/workflows/statuslite.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: statuslite
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # save results to the status-data branch
+      issues: write # open and close outage issues
+    outputs:
+      changed: ${{ steps.status.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: status
+        uses: ishaanmanoor/StatusLite@v1
+        env:
+          # Optional. Add any of these as repository secrets to use them in the config as ${NAME}.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          STATUSLITE_SECRETS: ${{ secrets.STATUSLITE_SECRETS }}

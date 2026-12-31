@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/ishaanmanoor/StatusLite/main/schema/config.schema.json",
+  "site": {
+    "title": "ShareSecure status",
+    "description": "Whether the ShareSecure website, API and relay are working.",
+    "url": "https://ishaanmanoor.github.io/ShareSecure/status/",
+    "links": [{ "label": "Open ShareSecure", "url": "https://sharesecure-du8.pages.dev/" }]
+  },
+  "github": { "label": "status-page" },
+  "monitors": [
+    { "name": "Website", "url": "https://sharesecure-du8.pages.dev/", "expect": { "keyword": "ShareSecure" } },
+    { "name": "API", "url": "https://sharesecure-du8.pages.dev/api/mode", "expect": { "json": { "path": "selfHostMode", "equals": false } } },
+    { "name": "Key log", "description": "Reads the database.", "degradedMs": 5000, "url": "https://sharesecure-du8.pages.dev/api/transparency", "expect": { "keyword": "root" } },
+    { "name": "Relay", "description": "Connects links to a ShareSecure on someone's own computer.", "url": "https://sharesecure-relay.ishman.workers.dev/", "expect": { "status": 404, "keyword": "ShareSecure relay" } }
+  ]
+}
