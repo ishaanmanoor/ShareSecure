@@ -1,0 +1,38 @@
+{
+ "monitors": {
+  "relay": {
+   "status": "up",
+   "since": 1798737013422,
+   "lastCheck": 1798898429943,
+   "ms": 157,
+   "error": null,
+   "sslDaysLeft": 32
+  },
+  "api": {
+   "status": "up",
+   "since": 1798737013422,
+   "lastCheck": 1798898429943,
+   "ms": 98,
+   "error": null,
+   "sslDaysLeft": 37
+  },
+  "website": {
+   "status": "up",
+   "since": 1798737013422,
+   "lastCheck": 1798898429943,
+   "ms": 137,
+   "error": null,
+   "sslDaysLeft": 37
+  },
+  "key-log": {
+   "status": "up",
+   "since": 1798737013422,
+   "lastCheck": 1798898429943,
+   "ms": 417,
+   "error": null,
+   "sslDaysLeft": 37
+  }
+ },
+ "incidents": [],
+ "ai": {}
+}
